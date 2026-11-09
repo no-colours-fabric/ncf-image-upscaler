@@ -33,7 +33,7 @@ public sealed partial class MainWindow : Window {
     static bool quitting;
     static readonly Dictionary<string,MainWindow> windows=new Dictionary<string,MainWindow>(StringComparer.OrdinalIgnoreCase);
     static bool NativeControlFocus(){DependencyObject focus=Keyboard.FocusedElement as DependencyObject;while(focus!=null){if(focus is System.Windows.Controls.Primitives.TextBoxBase||focus is System.Windows.Controls.Primitives.ButtonBase||focus is System.Windows.Controls.Primitives.Selector||focus is Slider)return true;focus=focus is Visual?VisualTreeHelper.GetParent(focus):LogicalTreeHelper.GetParent(focus);}return false;}
-    protected override void OnSourceInitialized(EventArgs args){base.OnSourceInitialized(args);var host=System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle);host.AddHook(delegate(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){if(message==0x24&&MaximizedBounds.Handle(hwnd,lparam)){handled=true;return IntPtr.Zero;}if(message==0x100&&IsActive&&!NativeControlFocus()&&(Keyboard.Modifiers& (ModifierKeys.Control|ModifierKeys.Alt|ModifierKeys.Windows))==0){int scan=(int)((lparam.ToInt64()>>16)&255);Key key=scan==0x2c?Key.Z:scan==0x2d?Key.X:scan==0x39?Key.Space:scan==1?Key.Escape:Key.None;if(key!=Key.None){var e=new KeyEventArgs(Keyboard.PrimaryDevice,host,Environment.TickCount,key){RoutedEvent=Keyboard.PreviewKeyDownEvent};HandleNavigation(e);handled=e.Handled;}}return IntPtr.Zero;});}
+    protected override void OnSourceInitialized(EventArgs args){base.OnSourceInitialized(args);var host=System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle);WindowSizePreferences.Restore(this,host,initialWindowSize);host.AddHook(delegate(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){if(message==0x24&&MaximizedBounds.Handle(hwnd,lparam)){handled=true;return IntPtr.Zero;}if(message==0x100&&IsActive&&!NativeControlFocus()&&(Keyboard.Modifiers& (ModifierKeys.Control|ModifierKeys.Alt|ModifierKeys.Windows))==0){int scan=(int)((lparam.ToInt64()>>16)&255);Key key=scan==0x2c?Key.Z:scan==0x2d?Key.X:scan==0x39?Key.Space:scan==1?Key.Escape:Key.None;if(key!=Key.None){var e=new KeyEventArgs(Keyboard.PrimaryDevice,host,Environment.TickCount,key){RoutedEvent=Keyboard.PreviewKeyDownEvent};HandleNavigation(e);handled=e.Handled;}}return IntPtr.Zero;});}
     readonly Button open=new Button(),enhance=new Button(),cancel=new Button(),save=new Button(),saveAs=new Button();
     readonly ComboBox model=new ComboBox(),scale=new ComboBox(),view=new ComboBox();
     readonly TextBlock status=new TextBlock(),filename=new TextBlock(),zoomLabel=new TextBlock(),elapsed=new TextBlock();
@@ -60,10 +60,11 @@ public sealed partial class MainWindow : Window {
     public async Task CompleteTestWork() {busy=false;if(closeWhenDone)await FinishClose();}
     public void ForceTestClose() {allowClose=true;Close();}
 #endif
+    Size closingWindowSize=Size.Empty,initialWindowSize;
     int resultScale=4;
     Process worker;
     public MainWindow(string initial) {
-        Title="NCF Image Upscaler";Width=1296;Height=839;MinWidth=1056;MinHeight=579;WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        var rememberedSize=WindowSizePreferences.Read();initialWindowSize=rememberedSize;Title="NCF Image Upscaler";Width=rememberedSize.Width;Height=rememberedSize.Height;MinWidth=1056;MinHeight=579;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Brushes.WhiteSmoke;FontFamily=new FontFamily("Segoe UI");FontSize=13;
         TemporarySession.RemoveAbandoned(TemporarySession.DefaultRoot);ownedSession=new TemporarySession(TemporarySession.DefaultRoot);session=ownedSession.DirectoryPath;sidebar.MetadataLoader=(paths,stop)=>MetadataReader.Read(bundle,session,paths,stop);
         var root=new DockPanel{Background=Brushes.WhiteSmoke};Content=root;
@@ -102,7 +103,7 @@ public sealed partial class MainWindow : Window {
             else if(Keyboard.Modifiers==ModifierKeys.Control&&(e.Key==Key.OemMinus||e.Key==Key.Subtract)){canvas.ZoomBy(.8);e.Handled=true;}
             else if(!NativeControlFocus())HandleNavigation(e);
         };
-        Closing+=OnClosing;Closed+=delegate{windowClosed=true;StopGpuProbe();CancelModelPreparation();loadGeneration++;sidebar.Dispose();if(browser!=null){windows.Remove(browser.Folder);browser.Dispose();}ownedSession.Dispose();};
+        Closing+=OnClosing;Closed+=delegate{if(!closingWindowSize.IsEmpty)WindowSizePreferences.TrySave(closingWindowSize);windowClosed=true;StopGpuProbe();CancelModelPreparation();loadGeneration++;sidebar.Dispose();if(browser!=null){windows.Remove(browser.Folder);browser.Dispose();}ownedSession.Dispose();};
         InitializeAppearance(root,toolbar,footer);InstallFileActions();Loaded+=async delegate{Refresh();BeginGpuDetection();if(windowClosed)return;if(!String.IsNullOrEmpty(initial))await OpenPath(initial);if(PrepareModelsWhenLoaded)await PrepareAtStartup();};Refresh();
     }
     void StoreDocument(){if(document==null)return;document.Preset=Convert.ToString(model.SelectedItem);document.Scale=new[]{1,2,4}[scale.SelectedIndex];if(canvas.Original!=null)document.Position=canvas.Position;}
@@ -276,6 +277,7 @@ public sealed partial class MainWindow : Window {
     }
     void Later(Action action) {Dispatcher.BeginInvoke(action);}
     void OnClosing(object sender,CancelEventArgs e) {
+        closingWindowSize=WindowSizePreferences.Capture(this);
         if(allowClose)return;
         e.Cancel=true;
         if(closingFlow||closeScheduled||commitCloseScheduled||closeWhenDone||quitting)return;

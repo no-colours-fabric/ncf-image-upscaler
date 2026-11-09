@@ -82,3 +82,5 @@ OS-level network isolation has not been tested. First preparation needs internet
 Build and release instructions are in `docs/windows-build.md` at the repository
 root. Model provenance and exact pins are in `models.json` and the included model
 cards. Never place model weights in an installer, Git commit or GitHub asset.
+
+Window size is remembered after a window actually closes. New windows open centered in the monitor work area (excluding the taskbar), proportionally reduced if needed. Maximized/minimized windows save their normal restore size; maximized state and screen position are not restored.
