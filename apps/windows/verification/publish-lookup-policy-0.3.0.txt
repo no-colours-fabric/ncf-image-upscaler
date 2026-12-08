@@ -16,13 +16,17 @@ PASS checksums-content-gate
 PASS prerelease-rejected
 PASS latest-macos-preserved
 PASS existing-release-required
+PASS empty-page-publisher-not-found
 PASS ambiguous-drafts-rejected
 PASS paginated-draft-discovery
 PASS ambiguity-across-pages-rejected
+PASS full-page-target-empty-terminal-page
 PASS malformed-list-rejected
 PASS lookup-id-readback-mismatch
 PASS verify-only-does-not-publish
 PASS publish-existing-verified-draft
 PASS published-identical-is-idempotent
 PASS published-readback-mismatch-detected
+PASS empty-page-creator-lookup-can-continue
+PASS null-empty-transport-page-can-continue
 Offline fixtures replace ALL HTTP responses/downloads/PATCH; no network, token, real release or inference used.

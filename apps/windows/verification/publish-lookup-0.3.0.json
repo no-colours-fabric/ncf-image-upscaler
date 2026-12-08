@@ -19,10 +19,21 @@
   },
   "failing_before": "Offline real-API-shaped HTTP404 response caused verify-only baseline to fail before PATCH; original21 mocks had incorrectly allowed draft by tag",
   "fix": "Shared bounded20-page/100-per-page list lookup, exact unique tag, same ID initial/recheck/readback; creator refuses existing drafts before POST",
-  "controlled_policy_cases": 27,
+  "controlled_policy_cases": 31,
   "controlled_policy_report": "publish-lookup-policy-0.3.0.txt",
   "mock_transport": "Every HTTP/download/PATCH replaced; by-tag always404, valid draft on page2, ambiguity/no-match/malformed/ID mismatch fail, published identical idempotent",
   "powershell_local": "5.1",
   "published": false,
-  "new_installer_build_or_inference": false
+  "new_installer_build_or_inference": false,
+  "empty_page_review": {
+    "before_json_empty_pages": {
+      "powershell_5_1": "30PASS including []firstpage and targetin100records+[]terminalpage",
+      "pwsh_ci_run": 48040327643,
+      "pwsh_job": 147387682170,
+      "pwsh_result": "30PASS on tests-only e49d2caa8eebcd8e1e7557d1462b92481b4bb363"
+    },
+    "explicit_null_representation": "Confirmed PS5.1 before-fix helper throws Malformed release-list response for return $null; @($null) has one element. This is distinct from empty JSON-array/pipeline behavior.",
+    "fix": "Initialize rows to empty; enumerate response only when non-null. Malformed actual list records still rejected.",
+    "after_powershell_5_1": "31PASS including null transport and creator no-match; updated pwsh CI pending"
+  }
 }

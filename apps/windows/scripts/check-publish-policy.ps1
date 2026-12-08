@@ -92,6 +92,9 @@ try{
     $empty=Find-WindowsRelease $tag {param($page)ConvertFrom-Json -InputObject '[]'}
     if($null -ne $empty){throw 'Empty creator lookup must return no match so creation can continue'}
     $report.Add('PASS empty-page-creator-lookup-can-continue');Write-Output 'PASS empty-page-creator-lookup-can-continue'
+    $empty=Find-WindowsRelease $tag {param($page)return $null}
+    if($null -ne $empty){throw 'Explicit null empty transport must end the release list'}
+    $report.Add('PASS null-empty-transport-page-can-continue');Write-Output 'PASS null-empty-transport-page-can-continue'
     $report.Add('Offline fixtures replace ALL HTTP responses/downloads/PATCH; no network, token, real release or inference used.')
     [IO.File]::WriteAllLines((Join-Path $TestRoot 'publish-policy.txt'),$report,[Text.UTF8Encoding]::new($false))
     Write-Output (($report.Count-1).ToString()+' controlled publish policy cases PASS')

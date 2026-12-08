@@ -6,7 +6,8 @@ function Find-WindowsRelease([string]$Tag,[scriptblock]$GetPage){
         # Windows PowerShell 5 ConvertFrom-Json emits a JSON array as one object.
         # Normalize after assignment so both 5.1 and pwsh enumerate its records.
         $response=& $GetPage $page
-        $rows=@($response)
+        $rows=@()
+        if($null -ne $response){$rows=@($response)}
         if($rows.Count -gt 100){throw 'Unexpected release-list page size'}
         foreach($row in $rows){
             if(!$row -or [long]$row.id -le 0 -or [string]::IsNullOrEmpty($row.tag_name)){throw 'Malformed release-list response'}
