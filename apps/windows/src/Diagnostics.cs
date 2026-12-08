@@ -48,35 +48,55 @@ public sealed partial class MainWindow {
   selectedDeviceName=choice.Id==-2?"Default graphics card":choice.Name;
   SelectDiagnosticAdapter(choice.Id==-2?0:choice.Id,retry);return true;
  }
+ static Rect SettingsWorkArea(Window owner){
+  var host=System.Windows.PresentationSource.FromVisual(owner) as System.Windows.Interop.HwndSource;MaximizedBounds.MonitorInfo info;
+  if(host!=null&&host.CompositionTarget!=null&&MaximizedBounds.TryGetMonitor(host.Handle,out info)){var t=host.CompositionTarget.TransformFromDevice;return new Rect(t.Transform(new Point(info.Work.Left,info.Work.Top)),t.Transform(new Point(info.Work.Right,info.Work.Bottom)));}
+  return SystemParameters.WorkArea;
+ }
+ string FriendlyDeviceStatus(){
+  if(gpuChecking)return "Checking availability...";
+  if(GpuBackend!="cpu")return "Using "+selectedDeviceName+".";
+  return processingMode=="gpu"?"Selected device is unavailable. Using the processor.":"Using the processor.";
+ }
  void ShowProcessingSettings(){
   if(busy||preparingModels)return;
-  var dialog=new Window{Owner=this,Title="Settings",Width=590,MaxHeight=Math.Max(320,SystemParameters.WorkArea.Height-30),SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
-  var panel=new StackPanel{Margin=new Thickness(22)};dialog.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-  Action<string> heading=s=>panel.Children.Add(new TextBlock{Text=s,FontSize=15,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,4,0,10)});
-  Action<string> text=s=>panel.Children.Add(new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
-  heading("Image processing");text("Choose which device enhances your images. Processing stays on your computer.");
-  var adapterBox=new ComboBox{Name="ProcessingDevice",MinHeight=30,Margin=new Thickness(0,0,0,8)};panel.Children.Add(adapterBox);System.Windows.Automation.AutomationProperties.SetName(adapterBox,"Processing device");
-  var automatic=new AdapterChoice{Id=-2,Name="Automatic — default graphics card"};var cpu=new AdapterChoice{Id=-1,Name="CPU — processor only"};adapterBox.Items.Add(automatic);adapterBox.Items.Add(cpu);adapterBox.SelectedItem=GpuBackend=="cpu"&&!gpuChecking?cpu:automatic;
-  var hardware=new TextBlock{Text="Reading available graphics cards…",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};panel.Children.Add(hardware);
-  var state=new TextBlock{Text=(gpuChecking?"Checking device…":GpuBackend=="cpu"?"Current device: CPU":"Current device: "+selectedDeviceName)+"\n"+deviceStatus+"\nLast result: "+lastExecution,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};panel.Children.Add(state);
-  var retry=new CheckBox{Name="CpuRetry",Content="Try the CPU if GPU processing reports an error",IsChecked=allowCpuRetry,Margin=new Thickness(0,0,0,8)};panel.Children.Add(retry);
-  text("The graphics card may still use the CPU for some operations. Automatic uses the default display adapter, which may not be the fastest. A device check confirms availability, not image quality. If a result looks wrong, select CPU and try again.");
-  heading("Diagnostics");var collect=new CheckBox{Name="RecordDiagnostics",Content="Record diagnostic reports",IsChecked=diagnosticsEnabled,Margin=new Thickness(0,0,0,8)};panel.Children.Add(collect);
-  text("Off by default. When enabled, future attempts record device, memory, timing and numeric image statistics, including errors and cancellation. Images, original file names/paths and raw runtime logs are excluded from exported reports. Nothing is uploaded. Turning this off stops new reports; existing reports remain available. Export also includes reports from the earlier Diagnostics app.");
-  var reportActions=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,12)};panel.Children.Add(reportActions);var export=new Button{Content="Export report…",Padding=new Thickness(10,4,10,4)};reportActions.Children.Add(export);var folder=new Button{Content="Open report folder",Padding=new Thickness(10,4,10,4),Margin=new Thickness(8,0,0,0)};reportActions.Children.Add(folder);
-  var feedback=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};panel.Children.Add(feedback);
-  export.Click+=delegate{try{Directory.CreateDirectory(ReportRoot);var picker=new SaveFileDialog{Title="Export diagnostic report — choose a new file",Filter="Diagnostic ZIP|*.zip",DefaultExt=".zip",AddExtension=true,OverwritePrompt=false,FileName="NCF-Diagnostics-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".zip"};if(picker.ShowDialog(dialog)!=true)return;int count=ExportProcessingReports(picker.FileName);feedback.Text="Exported "+count+" attempts. The ZIP stays local until you send it.";}catch(Exception e){feedback.Text="Could not export: "+e.Message;}};
-  folder.Click+=delegate{try{Directory.CreateDirectory(ReportRoot);Process.Start(new ProcessStartInfo("explorer.exe",Quote(ReportRoot)){UseShellExecute=true});}catch(Exception e){feedback.Text=e.Message;}};
-  heading("Models");text("Verified models are reused. Missing models are prepared before enhancement; image processing itself does not download.");var modelsButton=new Button{Content="Manage models…",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};panel.Children.Add(modelsButton);
-  modelsButton.Click+=async delegate{dialog.Close();await OpenModels();};
-  var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,18,0,0)};panel.Children.Add(actions);
-  var cancelButton=new Button{Content="Cancel",IsCancel=true,Padding=new Thickness(12,4,12,4)};var apply=new Button{Name="SaveProcessingSettings",Content="Save settings",IsDefault=true,Padding=new Thickness(12,4,12,4),Margin=new Thickness(8,0,0,0)};actions.Children.Add(cancelButton);actions.Children.Add(apply);cancelButton.Click+=delegate{dialog.Close();};
-  apply.Click+=delegate{var choice=adapterBox.SelectedItem as AdapterChoice;if(choice==null)return;string error;if(!SaveProcessingChoice(choice,retry.IsChecked==true,collect.IsChecked==true,out error)){feedback.Text=error;return;}dialog.Close();};
-  bool dialogClosed=false;dialog.Closed+=delegate{dialogClosed=true;};dialog.Loaded+=async delegate{try{var data=await ReadHardware();if(dialogClosed)return;var rows=HardwareRows(data).Where(row=>!Convert.ToBoolean(row["software"])).ToList();foreach(var row in rows){int id=Convert.ToInt32(row["device_id"]);string name=Convert.ToString(row["device_name"]);var choice=new AdapterChoice{Id=id,Name=name+" — GPU #"+id,Key=ProcessingPreferences.AdapterKey(row)};adapterBox.Items.Add(choice);if(id==selectedDeviceId&&GpuBackend!="cpu"){selectedDeviceName=name;if(processingMode=="gpu")adapterBox.SelectedItem=choice;}}
-   state.Text=(gpuChecking?"Checking device?":GpuBackend=="cpu"?"Current device: CPU":"Current device: "+selectedDeviceName)+"\n"+deviceStatus+"\nLast result: "+lastExecution;
-   hardware.Text=rows.Count==0?"No hardware GPU found. CPU processing is available.":String.Join("\n",rows.Select(row=>Convert.ToString(row["device_name"])+" · "+(Convert.ToDouble(row["dedicated_bytes"])/1073741824).ToString("0.0")+" GB dedicated memory"));
-  }catch(Exception e){if(!dialogClosed)hardware.Text=e.Message;}};
-  ApplyDialogAppearance(dialog);((Control)dialog.Content).Background=dialog.Background;retry.Foreground=appearance.Text;collect.Foreground=appearance.Text;
+  var work=SettingsWorkArea(this);
+  var dialog=new Window{Owner=this,Title="Settings",Width=Math.Max(1,Math.Min(480,work.Width-24)),MaxHeight=Math.Max(1,work.Height-24),MaxWidth=Math.Max(1,work.Width-24),SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
+  var root=new DockPanel{Margin=new Thickness(20)};dialog.Content=root;
+  var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,16,0,0)};DockPanel.SetDock(actions,Dock.Bottom);root.Children.Add(actions);
+  var cancelButton=new Button{Content="Cancel",IsCancel=true,Padding=new Thickness(12,4,12,4)};
+  var apply=new Button{Name="SaveProcessingSettings",Content="Save",IsDefault=true,Padding=new Thickness(12,4,12,4),Margin=new Thickness(8,0,0,0)};actions.Children.Add(cancelButton);actions.Children.Add(apply);cancelButton.Click+=delegate{dialog.Close();};
+  var panel=new StackPanel();var scroll=new ScrollViewer{Name="SettingsBody",Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};root.Children.Add(scroll);
+  Action<string> heading=label=>panel.Children.Add(new TextBlock{Text=label,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)});
+  heading("Processing");
+  var adapterBox=new ComboBox{Name="ProcessingDevice",MinHeight=30,Margin=new Thickness(0,0,0,7)};panel.Children.Add(adapterBox);System.Windows.Automation.AutomationProperties.SetName(adapterBox,"Processing device");
+  var automatic=new AdapterChoice{Id=-2,Name="Automatic"};var cpu=new AdapterChoice{Id=-1,Name="Processor (CPU)"};adapterBox.Items.Add(automatic);adapterBox.Items.Add(cpu);adapterBox.SelectedItem=GpuBackend=="cpu"&&!gpuChecking?cpu:automatic;adapterBox.ToolTip="You can leave this on Automatic.";
+  var state=new TextBlock{Name="CurrentProcessingDevice",Text=FriendlyDeviceStatus(),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,16)};panel.Children.Add(state);
+  heading("Diagnostics");
+  var collect=new CheckBox{Name="RecordDiagnostics",Content="Save diagnostic reports",IsChecked=diagnosticsEnabled,Margin=new Thickness(0,0,0,6)};panel.Children.Add(collect);
+  panel.Children.Add(new TextBlock{Text="Optional. No images included. Nothing is sent automatically.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
+  var export=new Button{Content="Export report...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};panel.Children.Add(export);
+  var feedback=new TextBlock{TextWrapping=TextWrapping.Wrap};panel.Children.Add(feedback);
+  var detailsPanel=new StackPanel{Margin=new Thickness(0,10,0,0)};
+  var more=new Expander{Name="ProcessingDetails",Header="More options",IsExpanded=false,Content=detailsPanel,Margin=new Thickness(0,16,0,0)};panel.Children.Add(more);
+  var retry=new CheckBox{Name="CpuRetry",Content="Retry on the processor if needed",ToolTip="Applies when graphics processing reports an error.",IsChecked=allowCpuRetry,Margin=new Thickness(0,0,0,10)};detailsPanel.Children.Add(retry);
+  var hardware=new TextBlock{Text="Checking devices...",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};detailsPanel.Children.Add(hardware);
+  var technical=new TextBlock{Name="ProcessingTechnicalDetails",Text=deviceStatus+"\nLast result: "+lastExecution,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};detailsPanel.Children.Add(technical);
+  var folder=new Button{Content="Open report folder",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8)};detailsPanel.Children.Add(folder);
+  var modelsButton=new Button{Content="Manage models...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};detailsPanel.Children.Add(modelsButton);modelsButton.Click+=async delegate{dialog.Close();await OpenModels();};
+  export.Click+=delegate{try{
+   var picker=new SaveFileDialog{Title="Export report",Filter="Diagnostic ZIP|*.zip",DefaultExt=".zip",AddExtension=true,OverwritePrompt=false,FileName="NCF-Diagnostics-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".zip"};
+   if(picker.ShowDialog(dialog)!=true)return;int count=ExportProcessingReports(picker.FileName);feedback.Margin=new Thickness(0,8,0,0);feedback.Text=count==0?"No reports yet. Enable reports before your next enhancement.":"Report saved. You can share it when you are ready.";
+  }catch{feedback.Margin=new Thickness(0,8,0,0);feedback.Text="Could not save the report. Please choose another location or a new file name.";}};
+  folder.Click+=delegate{try{Directory.CreateDirectory(ReportRoot);Process.Start(new ProcessStartInfo("explorer.exe",Quote(ReportRoot)){UseShellExecute=true});}catch{feedback.Text="Could not open the report folder.";}};
+  apply.Click+=delegate{var choice=adapterBox.SelectedItem as AdapterChoice;if(choice==null)return;string error;if(!SaveProcessingChoice(choice,retry.IsChecked==true,collect.IsChecked==true,out error)){feedback.Text="Could not save settings. Please try again.";feedback.Margin=new Thickness(0,8,0,0);return;}dialog.Close();};
+  bool dialogClosed=false;dialog.Closed+=delegate{dialogClosed=true;};dialog.Loaded+=async delegate{try{
+   var rows=HardwareRows(await ReadHardware()).Where(row=>!Convert.ToBoolean(row["software"])).ToList();if(dialogClosed)return;
+   foreach(var row in rows){int id=Convert.ToInt32(row["device_id"]);string name=Convert.ToString(row["device_name"]);bool duplicate=rows.Count(r=>Convert.ToString(r["device_name"])==name)>1;var choice=new AdapterChoice{Id=id,Name=name+(duplicate?" ("+(id+1)+")":""),Key=ProcessingPreferences.AdapterKey(row)};adapterBox.Items.Add(choice);if(id==selectedDeviceId&&GpuBackend!="cpu"){selectedDeviceName=name;if(processingMode=="gpu")adapterBox.SelectedItem=choice;}}
+   state.Text=FriendlyDeviceStatus();technical.Text=deviceStatus+"\nLast result: "+lastExecution;
+   hardware.Text=rows.Count==0?"No graphics card found.":String.Join("\n",rows.Select(row=>Convert.ToString(row["device_name"])+" (#"+row["device_id"]+") - "+(Convert.ToDouble(row["dedicated_bytes"])/1073741824).ToString("0.0")+" GiB dedicated memory"));
+  }catch{if(!dialogClosed){state.Text=GpuBackend=="cpu"?"Using the processor.":"Using the current device.";hardware.Text="Device details are unavailable.";}}};
+  ApplyDialogAppearance(dialog);root.Background=dialog.Background;retry.Foreground=appearance.Text;collect.Foreground=appearance.Text;more.Foreground=appearance.Text;
 #if CLOSE_REGRESSION
   if(ProcessingSettingsCreatedOverride!=null)ProcessingSettingsCreatedOverride(dialog);
 #endif

@@ -13,6 +13,12 @@ The toolbar GPU On/Off shortcut is retained; a local weight-free check may find
 an available GPU even when enhancement is explicitly set to CPU. This probe does
 not validate image correctness on a full model. No model downloads occur in it.
 
+The default dialog contains only a device choice, current device and optional
+report collection/export. More options is collapsed by default and contains the
+CPU retry setting, device/backend details, report folder and model management.
+The window is capped to the owner's monitor work area. The body scrolls when
+expanded or on a small screen; Save and Cancel remain outside the scroll area.
+
 ## Optional diagnostics
 
 **Record diagnostic reports** is unchecked by default. Save settings to enable/
@@ -37,7 +43,7 @@ screenshots are omitted. Export is available while collection is OFF.
 
 ## Models and known issues
 
-**Manage models** retains visible preparation/repair. Models stay outside the
+**More options ? Manage models** retains visible preparation/repair. Models stay outside the
 installer and inference never downloads. Current defects remain open:
 
 - [#4 NVIDIA MX110 silent zero Photo output](https://github.com/no-colours-fabric/ncf-image-upscaler/issues/4).
