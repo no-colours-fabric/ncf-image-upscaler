@@ -12,7 +12,7 @@ public sealed partial class MainWindow {
  bool gpuAvailable,gpuChecking=true;
  int selectedDeviceId,probeGeneration;bool allowCpuRetry=true;
  string GpuBackend {get{return gpuAvailable&&gpuToggle.IsChecked==true?"auto":"cpu";}}
- void InitializeGpuToggle(){gpuToggle.Width=74;gpuToggle.Height=24;gpuToggle.Margin=new Thickness(0,0,6,0);gpuToggle.Visibility=Visibility.Collapsed;gpuToggle.Click+=delegate{UpdateGpuToggle();processingMode=gpuToggle.IsChecked==true?(String.IsNullOrEmpty(savedDeviceKey)?"auto":"gpu"):"cpu";SaveProcessingPreferences();};UpdateGpuToggle();}
+ void InitializeGpuToggle(){gpuToggle.Width=74;gpuToggle.Height=24;gpuToggle.Margin=new Thickness(0,0,6,0);gpuToggle.Visibility=Visibility.Collapsed;gpuToggle.Click+=delegate{UpdateGpuToggle();processingMode=gpuToggle.IsChecked==true?(String.IsNullOrEmpty(savedDeviceKey)?"auto":"gpu"):"cpu";deviceStatus=gpuToggle.IsChecked==true?"GPU is available: "+selectedDeviceName+" (#"+selectedDeviceId+")":"CPU is selected. GPU processing is turned off.";SaveProcessingPreferences();Refresh();};UpdateGpuToggle();}
  void SetGpuAvailable(bool available){gpuAvailable=available;gpuChecking=false;gpuToggle.Visibility=available?Visibility.Visible:Visibility.Collapsed;gpuToggle.IsChecked=available;UpdateGpuToggle();}
  void UpdateGpuToggle(){bool on=gpuAvailable&&gpuToggle.IsChecked==true;gpuToggle.Content=on?"GPU On":"GPU Off";StyleGpuToggle();gpuToggle.ToolTip=on?"Use DirectML adapter #"+selectedDeviceId+(allowCpuRetry?", with CPU retry after GPU errors":"; CPU retry disabled"):"Use CPU";System.Windows.Automation.AutomationProperties.SetName(gpuToggle,Convert.ToString(gpuToggle.Content));}
  readonly object gpuProbeGate=new object();Process gpuProbeProcess;bool gpuProbeStopped;

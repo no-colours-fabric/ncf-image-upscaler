@@ -8,6 +8,8 @@ Cancel leaves choices unchanged. Settings work without a GPU and show the curren
 New windows/restarts read the latest defaults; other open windows keep their choices.
 Saved GPU descriptors (vendor/device/name) are resolved on restart; DXGI indexes
 are transient. Missing or identical ambiguous matches use CPU with an explanation.
+CPU retains the last selected GPU descriptor for the toolbar On shortcut; this
+restores the same device after reopening, even if its transient index changes.
 The toolbar GPU On/Off shortcut is retained; a local weight-free check may find
 an available GPU even when enhancement is explicitly set to CPU. This probe does
 not validate image correctness on a full model. No model downloads occur in it.

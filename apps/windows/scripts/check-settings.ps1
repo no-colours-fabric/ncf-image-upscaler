@@ -9,7 +9,7 @@ $env:TEMP=(Resolve-Path $TestRoot).ProviderPath;$env:TMP=$env:TEMP
 if($PolicyOnly){$ModelRoot=Join-Path (Resolve-Path $TestRoot).ProviderPath 'no-models';New-Item -ItemType Directory -Path $ModelRoot -Force|Out-Null}
 if(!$ModelRoot){throw 'Pass a prepared ModelRoot for real inference or use PolicyOnly'}
 $exe=Join-Path $TestRoot 'ProcessingSettingsRegression.exe'
-$arguments=@('/nologo','/codepage:65001','/target:exe','/platform:x64','/define:CLOSE_REGRESSION,MODELS_REGRESSION','/main:ProcessingSettingsRegression','/langversion:5',('/out:'+$exe))
+$arguments=@('/nologo','/codepage:65001','/target:exe','/platform:x64','/define:CLOSE_REGRESSION,MODELS_REGRESSION,AUTO_PREPARATION_REGRESSION','/main:ProcessingSettingsRegression','/langversion:5',('/out:'+$exe))
 $arguments+=$references|ForEach-Object{'/reference:'+$_}
 $arguments+=Get-ChildItem (Join-Path $app 'src') -Filter '*.cs'|ForEach-Object{$_.FullName}
 $arguments+=Join-Path $app 'tests/ProcessingSettingsRegression.cs'

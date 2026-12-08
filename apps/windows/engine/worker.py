@@ -52,7 +52,8 @@ def main():
     model = args.model_root / (key + "-" + spec["sha256"] + ".onnx")
     if not model.is_file():
         raise RuntimeError(
-            "The selected model is not installed. Open Models and choose Download / Repair Models."
+            "The selected model is not installed. "
+            "Open Settings > Manage models and choose Download / Repair Models."
         )
     image, _ = open_image(args.input)
     width, height = image.size
@@ -74,7 +75,7 @@ def main():
     if hashlib.sha256(model.read_bytes()).hexdigest() != spec["sha256"]:
         raise RuntimeError(
             "The installed model failed its integrity check. "
-            "Open Models and choose Download / Repair Models."
+            "Open Settings > Manage models and choose Download / Repair Models."
         )
 
     metrics = None

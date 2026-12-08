@@ -46,6 +46,28 @@ class ProcessingSettingsRegression {
   };};
   var settings=(Button)Field(w,"settingsButton");Check(settings.IsVisible&&LogicalTreeHelper.GetParent(settings)!=null&&Convert.ToString(settings.Content).StartsWith("Settings"),"Settings is the visible toolbar button");settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Wait(()=>!(bool)Field(w,"gpuChecking"));
  }
+ static void DeviceChoiceRegressions(){
+  MainWindow current=null;string modelFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"resources/models.json");string originalManifest=File.ReadAllText(modelFile),previousRoot=ModelStore.Root;
+  try{
+   ModelStore.Root=Path.Combine(root,"controlled-shortcut-cache");Directory.CreateDirectory(ModelStore.Root);byte[] bytes=System.Text.Encoding.UTF8.GetBytes("NOT ONNX: controlled worker-argument fixture");string sha;using(var hash=System.Security.Cryptography.SHA256.Create())sha=BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+   var spec=new ModelSpec{id="fast",name="Controlled Fast",repository="controlled/no-network",revision=new string('0',40),file="model.onnx",bytes=bytes.Length,sha256=sha,native_scale=4};File.WriteAllText(modelFile,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new[]{spec}));File.WriteAllBytes(Path.Combine(ModelStore.Root,spec.LocalName),bytes);
+   var card=Card(1,"Named GPU");string key=ProcessingPreferences.AdapterKey(card);Save(new ProcessingOptions{DeviceMode="gpu",DeviceKey=key});current=Window(Inventory(card));Change(current,1,false);
+   var toggle=(System.Windows.Controls.Primitives.ToggleButton)Field(current,"gpuToggle");toggle.IsChecked=true;toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   Check(ProcessingPreferences.Read().DeviceMode=="gpu"&&ProcessingPreferences.Read().DeviceKey==key,"Named GPU to Settings CPU to toolbar On retains explicit descriptor");
+   Check((int)Field(current,"selectedDeviceId")==1&&Convert.ToString(Call(current,"FriendlyDeviceStatus")).Contains("Named GPU"),"Toolbar On label and available adapter agree after CPU selection");
+   string image=Path.Combine(root,"controlled-shortcut.png");var pixels=new byte[17*13*3];var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(17,13,96,96,PixelFormats.Bgr24,null,pixels,17*3)));using(var file=File.Create(image))encoder.Save(file);
+   Run((Task)Call(current,"OpenPath",image));((ComboBox)Field(current,"model")).SelectedIndex=2;((ComboBox)Field(current,"scale")).SelectedIndex=0;string[] requested=null;current.WorkerArgumentsOverride=args=>requested=args;Run((Task)Call(current,"Enhance"));
+   Check(requested!=null&&requested[Array.IndexOf(requested,"--device-id")+1]=="1"&&requested[Array.IndexOf(requested,"--backend")+1]=="auto","Enhance requests the same named adapter after toolbar On (controlled worker hook)");current.ForceTestClose();current=null;
+   current=Window(Inventory(Card(7,"Named GPU")));Check((int)Field(current,"selectedDeviceId")==7&&Convert.ToString(Field(current,"processingMode"))=="gpu"&&Convert.ToString(Call(current,"FriendlyDeviceStatus")).Contains("Named GPU"),"Reopen resolves toolbar-restored named GPU despite changed ordinal");current.ForceTestClose();current=null;
+   foreach(int target in new[]{1,0}){
+    Save(new ProcessingOptions{DeviceMode="gpu",DeviceKey=key});current=Window(Inventory(card));var pending=new TaskCompletionSource<Dictionary<string,object>>();current.HardwareInventoryOverride=()=>pending.Task;var owner=current;
+    owner.ProcessingSettingsCreatedOverride=dialog=>{dialog.Loaded+=async delegate{
+     var tree=Tree(dialog);var devices=(ComboBox)tree.Single(e=>e.Name=="ProcessingDevice");devices.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0,System.Windows.Input.MouseButton.Left){RoutedEvent=System.Windows.Input.Mouse.PreviewMouseDownEvent});devices.SelectedIndex=target;pending.SetResult(Inventory(card));var timeout=System.Diagnostics.Stopwatch.StartNew();while(devices.Items.Count<3&&timeout.Elapsed.TotalSeconds<5)await Task.Delay(10);Check(devices.Items.Count==3,"Deferred inventory completed within deadline");
+     Check(devices.SelectedIndex==target,"Late inventory preserves user's "+(target==1?"CPU":"Automatic")+" choice");((Button)tree.Single(e=>e.Name=="SaveProcessingSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    };};((Button)Field(owner,"settingsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Wait(()=>!(bool)Field(owner,"gpuChecking"));Check(ProcessingPreferences.Read().DeviceMode==(target==1?"cpu":"auto"),"Deferred inventory Save persists requested mode");owner.ForceTestClose();current=null;
+   }
+  }finally{if(current!=null)current.ForceTestClose();File.WriteAllText(modelFile,originalManifest);ModelStore.Root=previousRoot;}
+ }
  [STAThread]static int Run(string[] args){MainWindow w=null;try{root=Path.GetFullPath(args[0]);bundle=Path.GetFullPath(args[1]);Directory.CreateDirectory(root);TemporarySession.RegressionRoot=Path.Combine(root,"isolated preferences");Directory.CreateDirectory(TemporarySession.RegressionRoot);ModelStore.Root=Path.GetFullPath(args[2]);
  Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"resources"));File.Copy(Path.Combine(bundle,"resources/models.json"),Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"resources/models.json"),true);
  var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());var initial=ProcessingPreferences.Read();Check(!initial.Diagnostics&&initial.DeviceMode=="auto"&&initial.AllowCpuRetry,"Diagnostics OFF by default; existing auto/retry defaults retained");Check(!File.Exists(Path.Combine(TemporarySession.RegressionRoot,"processing.preferences")),"Reading default creates no settings or diagnostics file");
@@ -58,7 +80,7 @@ class ProcessingSettingsRegression {
   Change(w,1,true);Check(ProcessingPreferences.Read().Diagnostics,"Controlled Settings entry saves opt-in");
   Call(w,"ApplyAppearance",2);Change(w,1,false);Check(!ProcessingPreferences.Read().Diagnostics,"Controlled Settings entry returns diagnostics to OFF");
   Check(!Directory.Exists(Path.Combine(AppPaths.DataRoot,"diagnostics")),"Controlled OFF/ON preference checks do not create image reports");w.ForceTestClose();w=null;
-  Console.WriteLine(checks+" controlled policy/layout checks; no network, user model or inference");return 0;
+  DeviceChoiceRegressions();Console.WriteLine(checks+" controlled policy/layout checks; no network, user model or inference");return 0;
  }
  string dir=Path.Combine(root,"images");Directory.CreateDirectory(dir);string source=Path.Combine(dir,"Цветной образец с пробелами.png");byte[] pixels=new byte[17*13*4];for(int i=0;i<pixels.Length;i+=4){pixels[i]=30;pixels[i+1]=100;pixels[i+2]=200;pixels[i+3]=(byte)((i/4)%255);}var bmp=BitmapSource.Create(17,13,96,96,PixelFormats.Bgra32,null,pixels,17*4);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(source))encoder.Save(f);var original=File.ReadAllBytes(source);
  Run((Task)Call(w,"OpenPath",source));((ComboBox)Field(w,"model")).SelectedIndex=2;((ComboBox)Field(w,"scale")).SelectedIndex=0;

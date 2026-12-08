@@ -42,10 +42,11 @@ public sealed partial class MainWindow {
  static string DescribeExecution(Dictionary<string,object> data){string backend=data.ContainsKey("backend")?Convert.ToString(data["backend"]):"";if(backend.IndexOf("unverified",StringComparison.OrdinalIgnoreCase)>=0)return "Execution device could not be verified.";bool fallback=data.ContainsKey("fallback_reason")&&!String.IsNullOrEmpty(Convert.ToString(data["fallback_reason"]));if(fallback)return "CPU — used after a GPU error or unavailable GPU";if(backend.StartsWith("GPU"))return "GPU — DirectML"+(backend.Contains("CPU nodes")?" (with some CPU operations)":"");return backend=="CPU"?"CPU — processor":"Execution device not yet verified";}
  bool SaveProcessingChoice(AdapterChoice choice,bool retry,bool diagnostics,out string error){
   error=null;if(busy||preparingModels||windowClosed){error="Wait for processing to finish before changing settings.";return false;}
-  var options=new ProcessingOptions{DeviceMode=choice.Id==-1?"cpu":choice.Id==-2?"auto":"gpu",DeviceKey=choice.Id>=0?choice.Key??"":"",AllowCpuRetry=retry,Diagnostics=diagnostics};
+  var options=new ProcessingOptions{DeviceMode=choice.Id==-1?"cpu":choice.Id==-2?"auto":"gpu",DeviceKey=choice.Id==-1?savedDeviceKey:choice.Id>=0?choice.Key??"":"",AllowCpuRetry=retry,Diagnostics=diagnostics};
   if(!ProcessingPreferences.TrySave(options,out error))return false;
   processingMode=options.DeviceMode;savedDeviceKey=options.DeviceKey;allowCpuRetry=retry;diagnosticsEnabled=diagnostics;restoreAdapterChoice=false;
-  selectedDeviceName=choice.Id==-2?"Default graphics card":choice.Name;
+  // CPU pauses the verified GPU choice; the toolbar shortcut must restore that same device.
+  if(choice.Id!=-1)selectedDeviceName=choice.Id==-2?"Default graphics card":choice.Name;
   SelectDiagnosticAdapter(choice.Id==-2?0:choice.Id,retry);return true;
  }
  static Rect SettingsWorkArea(Window owner){
@@ -71,6 +72,7 @@ public sealed partial class MainWindow {
   heading("Processing");
   var adapterBox=new ComboBox{Name="ProcessingDevice",MinHeight=30,Margin=new Thickness(0,0,0,7)};panel.Children.Add(adapterBox);System.Windows.Automation.AutomationProperties.SetName(adapterBox,"Processing device");
   var automatic=new AdapterChoice{Id=-2,Name="Automatic"};var cpu=new AdapterChoice{Id=-1,Name="Processor (CPU)"};adapterBox.Items.Add(automatic);adapterBox.Items.Add(cpu);adapterBox.SelectedItem=GpuBackend=="cpu"&&!gpuChecking?cpu:automatic;adapterBox.ToolTip="You can leave this on Automatic.";
+  bool deviceChoiceChanged=false;adapterBox.SelectionChanged+=delegate{deviceChoiceChanged=true;};adapterBox.PreviewMouseDown+=delegate{deviceChoiceChanged=true;};adapterBox.PreviewKeyDown+=delegate{deviceChoiceChanged=true;};
   var state=new TextBlock{Name="CurrentProcessingDevice",Text=FriendlyDeviceStatus(),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,6)};panel.Children.Add(state);
   var retry=new CheckBox{Name="CpuRetry",Content="Retry on the processor if needed",ToolTip="Applies when graphics processing reports an error.",IsChecked=allowCpuRetry,Margin=new Thickness(0,0,0,16)};panel.Children.Add(retry);
   heading("Diagnostics");
@@ -89,7 +91,7 @@ public sealed partial class MainWindow {
   apply.Click+=delegate{var choice=adapterBox.SelectedItem as AdapterChoice;if(choice==null)return;string error;if(!SaveProcessingChoice(choice,retry.IsChecked==true,collect.IsChecked==true,out error)){feedback.Text="Could not save settings. Please try again.";feedback.Margin=new Thickness(0,8,0,0);return;}dialog.Close();};
   bool dialogClosed=false;dialog.Closed+=delegate{dialogClosed=true;};dialog.Loaded+=async delegate{try{
    var rows=HardwareRows(await ReadHardware()).Where(row=>!Convert.ToBoolean(row["software"])).ToList();if(dialogClosed)return;
-   foreach(var row in rows){int id=Convert.ToInt32(row["device_id"]);string name=Convert.ToString(row["device_name"]);bool duplicate=rows.Count(r=>Convert.ToString(r["device_name"])==name)>1;var choice=new AdapterChoice{Id=id,Name=name+(duplicate?" ("+(id+1)+")":""),Key=ProcessingPreferences.AdapterKey(row)};adapterBox.Items.Add(choice);if(id==selectedDeviceId&&GpuBackend!="cpu"){selectedDeviceName=name;if(processingMode=="gpu")adapterBox.SelectedItem=choice;}}
+   foreach(var row in rows){int id=Convert.ToInt32(row["device_id"]);string name=Convert.ToString(row["device_name"]);bool duplicate=rows.Count(r=>Convert.ToString(r["device_name"])==name)>1;var choice=new AdapterChoice{Id=id,Name=name+(duplicate?" ("+(id+1)+")":""),Key=ProcessingPreferences.AdapterKey(row)};adapterBox.Items.Add(choice);if(id==selectedDeviceId&&GpuBackend!="cpu"){selectedDeviceName=name;if(processingMode=="gpu"&&!deviceChoiceChanged)adapterBox.SelectedItem=choice;}}
    state.Text=FriendlyDeviceStatus();
   }catch{if(!dialogClosed){state.Text=GpuBackend=="cpu"?"Using the processor.":"Using the current device.";}}};
   ApplyDialogAppearance(dialog);root.Background=dialog.Background;retry.Foreground=appearance.Text;collect.Foreground=appearance.Text;

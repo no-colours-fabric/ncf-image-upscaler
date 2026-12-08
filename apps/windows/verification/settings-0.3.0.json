@@ -3,10 +3,10 @@
   "base_commit": "e0c223ed4a306264af6321338a9fa26641feaa7a",
   "scope": "Settings, opt-in retained diagnostics and window-size preferences; bugs #4/#5 not fixed",
   "settings_policy": {
-    "assertions": 39,
+    "assertions": 64,
     "result": "PASS",
     "report": "settings-policy-0.3.0.txt",
-    "origin": "current source controlled WPF toolbar Click/layout/preferences, synthetic adapter inventory, no inference/network"
+    "origin": "current controlled WPF toolbar/layout/preferences, synthetic inventory and verified synthetic cache bytes; captures real Enhance worker arguments via hook, no NN/network/native input"
   },
   "settings_real_worker": {
     "assertions": 55,
@@ -25,9 +25,10 @@
     "appearance_assertions": 18,
     "maximize_assertions": 17,
     "gpu_startup_assertions": 11,
-    "window_size_assertions": 55,
+    "window_size_assertions": 56,
     "result": "PASS",
-    "origin": "current check-ui.ps1 source harness; isolated preferences and real HWND monitor queries; no native desktop input"
+    "origin": "current check-ui.ps1 source harness; isolated preferences and real HWND monitor queries; no native desktop input",
+    "centering_fix_report": "ci-window-center-704461f.md"
   },
   "lifecycle": {
     "close_cases": 7,
@@ -53,5 +54,10 @@
   "native_gui_full_flow_verified": false,
   "new_nvidia_correctness_claim": false,
   "full_macos_parity": false,
-  "release_installer_identity": "reported separately for clean candidate and final tagged rebuild"
+  "release_installer_identity": "reported separately for clean candidate and final tagged rebuild",
+  "review_findings": {
+    "named_gpu_cpu_shortcut": "Old source fails namedGPU1 -> SettingsCPU -> toolbarOn descriptor assertion. CPU now retains last selected descriptor/name; On restores checked adapter and explicit mode across reopen/ordinal change.",
+    "late_inventory": "After only shortcut fix, deferred inventory overwrites user CPU and test fails. Selection/input guard now preserves CPU and explicit Automatic; bounded inventory completion tests PASS.",
+    "worker_model_help": "Actionable error strings now point to Settings > Manage models."
+  }
 }
