@@ -23,6 +23,7 @@ function Fixture([string]$directory){
     Json-File (Join-Path $directory 'jobs.json') @{jobs=@(@{name='installer';status='completed';conclusion='success'},@{name='draft-release';status='completed';conclusion='success'})}
     $release=@{id=101;tag_name=$tag;target_commitish=$source;name=('NCF Image Upscaler for Windows '+$version);draft=$true;prerelease=$false;assets=$assets;published_at=$null;html_url=('https://github.com/no-colours-fabric/ncf-image-upscaler/releases/tag/'+$tag)}
     Json-File (Join-Path $directory 'release.json') $release
+    Json-File (Join-Path $directory 'releases-1.json') @(@{id=101;tag_name=$tag})
     $release.draft=$false;$release.published_at='2026-12-08T00:00:00Z';Json-File (Join-Path $directory 'published.json') $release
     Json-File (Join-Path $directory 'latest.json') @{id=17;tag_name='v0.4.0'}
     return $sha
@@ -62,6 +63,20 @@ try{
     } $false
     Case 'prerelease-rejected' {param($d)Edit-Json $d 'release.json' {$args[0].prerelease=$true}} $false
     Case 'latest-macos-preserved' {param($d)Edit-Json $d 'latest.json' {$args[0].tag_name=$tag}} $false
+    Case 'existing-release-required' {param($d)Json-File (Join-Path $d 'releases-1.json') @(@{id=102;tag_name='unrelated'})} $false
+    Case 'ambiguous-drafts-rejected' {param($d)Json-File (Join-Path $d 'releases-1.json') @(@{id=101;tag_name=$tag},@{id=102;tag_name=$tag})} $false
+    Case 'paginated-draft-discovery' {param($d)
+        $page=@(1..100|ForEach-Object{@{id=(1000+$_);tag_name=('unrelated-'+$_)}})
+        Json-File (Join-Path $d 'releases-1.json') $page
+        Json-File (Join-Path $d 'releases-2.json') @(@{id=101;tag_name=$tag})
+    } $true 1
+    Case 'ambiguity-across-pages-rejected' {param($d)
+        $page=@(@{id=101;tag_name=$tag})+@(1..99|ForEach-Object{@{id=(1000+$_);tag_name=('unrelated-'+$_)}})
+        Json-File (Join-Path $d 'releases-1.json') $page
+        Json-File (Join-Path $d 'releases-2.json') @(@{id=102;tag_name=$tag})
+    } $false
+    Case 'malformed-list-rejected' {param($d)Json-File (Join-Path $d 'releases-1.json') @(@{id=101})} $false
+    Case 'lookup-id-readback-mismatch' {param($d)Edit-Json $d 'release.json' {$args[0].id=102}} $false
     Case 'verify-only-does-not-publish' $null $true 0 $true
     Case 'publish-existing-verified-draft' $null $true 1
     Case 'published-identical-is-idempotent' {param($d)Copy-Item (Join-Path $d 'published.json') (Join-Path $d 'release.json') -Force} $true 0

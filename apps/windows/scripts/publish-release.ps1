@@ -7,6 +7,7 @@ param(
     [string]$FixtureRoot
 )
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'release-lookup.ps1')
 $app=Split-Path -Parent $PSScriptRoot
 $version=(Get-Content (Join-Path $app 'VERSION') -Raw).Trim()
 if($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:GITHUB_REF -ne 'refs/heads/main' -or $env:GITHUB_REPOSITORY -ne 'no-colours-fabric/ncf-image-upscaler'){throw 'Publication requires a manual dispatch from this repository main branch'}
@@ -19,6 +20,7 @@ $api='https://api.github.com/repos/no-colours-fabric/ncf-image-upscaler'
 $headers=@{Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
 if(!$FixtureRoot){$headers.Authorization='Bearer '+$env:GITHUB_TOKEN}
 function Get-ReleaseApi([string]$path,[string]$fixture){
+    if($FixtureRoot -and $path.StartsWith('/releases/tags/')){throw 'Controlled HTTP 404: tag lookup only returns published releases'}
     if($FixtureRoot){return Get-Content (Join-Path $FixtureRoot $fixture) -Raw | ConvertFrom-Json}
     return Invoke-RestMethod -Uri ($api+$path) -Headers $headers
 }
@@ -61,7 +63,10 @@ foreach($name in @('installer','draft-release')){
     $job=@($jobs.jobs | Where-Object {$_.name -ceq $name})
     if($job.Count -ne 1 -or $job[0].status -ne 'completed' -or $job[0].conclusion -ne 'success'){throw ('Required tagged job did not succeed: '+$name)}
 }
-$release=Get-ReleaseApi ('/releases/tags/'+$Tag) 'release.json';Assert-Release $release
+$known=Find-WindowsRelease $Tag {param($page)Get-ReleaseApi ('/releases?per_page=100&page='+$page) ('releases-'+$page+'.json')}
+if(!$known){throw 'The existing Windows draft/release was not found; nothing created'}
+$release=Get-ReleaseApi ('/releases/'+[long]$known.id) 'release.json';Assert-Release $release
+if([long]$release.id -ne [long]$known.id){throw 'Release ID readback differs from the unique list match'}
 $identity=Release-Identity $release;$releaseId=[long]$release.id
 $latest=Get-ReleaseApi '/releases/latest' 'latest.json'
 if($latest.tag_name -cnotmatch '^v' -or $latest.tag_name -ceq $Tag){throw 'Latest must remain a macOS release'}
@@ -84,11 +89,11 @@ try{
     if([Convert]::ToBase64String($actualBytes) -cne [Convert]::ToBase64String($expectedBytes)){throw 'Downloaded SHA256SUMS does not exactly describe the reviewed setup'}
     $checksumHash=(Get-FileHash -LiteralPath $checksumFile).Hash.ToLowerInvariant()
     Read-TagSource
-    $fresh=Get-ReleaseApi ('/releases/tags/'+$Tag) 'release.json';Assert-Release $fresh
+    $fresh=Get-ReleaseApi ('/releases/'+$releaseId) 'release.json';Assert-Release $fresh
     if([long]$fresh.id -ne $releaseId -or (Release-Identity $fresh) -cne $identity -or $fresh.draft -ne $release.draft){throw 'Release changed during verification; nothing published'}
     if($ValidateOnly){Write-Output 'Tag/source/successful build/draft/assets/downloaded checksums verified; no publication';return}
     if($fresh.draft){Publish-ExistingDraft $releaseId}
-    $published=Get-ReleaseApi ('/releases/tags/'+$Tag) 'release.json';Assert-Release $published
+    $published=Get-ReleaseApi ('/releases/'+$releaseId) 'release.json';Assert-Release $published
     if($published.draft -ne $false -or !$published.published_at -or [long]$published.id -ne $releaseId -or (Release-Identity $published) -cne $identity){throw 'Published release readback differs from the verified release'}
     $latestAfter=Get-ReleaseApi '/releases/latest' 'latest.json'
     if([long]$latestAfter.id -ne $latestId -or $latestAfter.tag_name -cne $latest.tag_name){throw 'Latest changed during publication; inspect release flags'}
