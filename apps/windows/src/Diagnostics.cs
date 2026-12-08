@@ -71,19 +71,16 @@ public sealed partial class MainWindow {
   heading("Processing");
   var adapterBox=new ComboBox{Name="ProcessingDevice",MinHeight=30,Margin=new Thickness(0,0,0,7)};panel.Children.Add(adapterBox);System.Windows.Automation.AutomationProperties.SetName(adapterBox,"Processing device");
   var automatic=new AdapterChoice{Id=-2,Name="Automatic"};var cpu=new AdapterChoice{Id=-1,Name="Processor (CPU)"};adapterBox.Items.Add(automatic);adapterBox.Items.Add(cpu);adapterBox.SelectedItem=GpuBackend=="cpu"&&!gpuChecking?cpu:automatic;adapterBox.ToolTip="You can leave this on Automatic.";
-  var state=new TextBlock{Name="CurrentProcessingDevice",Text=FriendlyDeviceStatus(),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,16)};panel.Children.Add(state);
+  var state=new TextBlock{Name="CurrentProcessingDevice",Text=FriendlyDeviceStatus(),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,6)};panel.Children.Add(state);
+  var retry=new CheckBox{Name="CpuRetry",Content="Retry on the processor if needed",ToolTip="Applies when graphics processing reports an error.",IsChecked=allowCpuRetry,Margin=new Thickness(0,0,0,16)};panel.Children.Add(retry);
   heading("Diagnostics");
   var collect=new CheckBox{Name="RecordDiagnostics",Content="Save diagnostic reports",IsChecked=diagnosticsEnabled,Margin=new Thickness(0,0,0,6)};panel.Children.Add(collect);
   panel.Children.Add(new TextBlock{Text="Optional. No images included. Nothing is sent automatically.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
-  var export=new Button{Content="Export report...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};panel.Children.Add(export);
+  var reportActions=new StackPanel{Name="ReportActions",Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,16)};panel.Children.Add(reportActions);
+  var export=new Button{Name="ExportReport",Content="Export report...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};reportActions.Children.Add(export);
+  var folder=new Button{Name="OpenReportFolder",Content="Open report folder",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(8,0,0,0)};reportActions.Children.Add(folder);
   var feedback=new TextBlock{TextWrapping=TextWrapping.Wrap};panel.Children.Add(feedback);
-  var detailsPanel=new StackPanel{Margin=new Thickness(0,10,0,0)};
-  var more=new Expander{Name="ProcessingDetails",Header="More options",IsExpanded=false,Content=detailsPanel,Margin=new Thickness(0,16,0,0)};panel.Children.Add(more);
-  var retry=new CheckBox{Name="CpuRetry",Content="Retry on the processor if needed",ToolTip="Applies when graphics processing reports an error.",IsChecked=allowCpuRetry,Margin=new Thickness(0,0,0,10)};detailsPanel.Children.Add(retry);
-  var hardware=new TextBlock{Text="Checking devices...",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};detailsPanel.Children.Add(hardware);
-  var technical=new TextBlock{Name="ProcessingTechnicalDetails",Text=deviceStatus+"\nLast result: "+lastExecution,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};detailsPanel.Children.Add(technical);
-  var folder=new Button{Content="Open report folder",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8)};detailsPanel.Children.Add(folder);
-  var modelsButton=new Button{Content="Manage models...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};detailsPanel.Children.Add(modelsButton);modelsButton.Click+=async delegate{dialog.Close();await OpenModels();};
+  var modelsButton=new Button{Name="ManageModels",Content="Manage models...",Padding=new Thickness(10,4,10,4),HorizontalAlignment=HorizontalAlignment.Left};panel.Children.Add(modelsButton);modelsButton.Click+=async delegate{dialog.Close();await OpenModels();};
   export.Click+=delegate{try{
    var picker=new SaveFileDialog{Title="Export report",Filter="Diagnostic ZIP|*.zip",DefaultExt=".zip",AddExtension=true,OverwritePrompt=false,FileName="NCF-Diagnostics-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".zip"};
    if(picker.ShowDialog(dialog)!=true)return;int count=ExportProcessingReports(picker.FileName);feedback.Margin=new Thickness(0,8,0,0);feedback.Text=count==0?"No reports yet. Enable reports before your next enhancement.":"Report saved. You can share it when you are ready.";
@@ -93,10 +90,9 @@ public sealed partial class MainWindow {
   bool dialogClosed=false;dialog.Closed+=delegate{dialogClosed=true;};dialog.Loaded+=async delegate{try{
    var rows=HardwareRows(await ReadHardware()).Where(row=>!Convert.ToBoolean(row["software"])).ToList();if(dialogClosed)return;
    foreach(var row in rows){int id=Convert.ToInt32(row["device_id"]);string name=Convert.ToString(row["device_name"]);bool duplicate=rows.Count(r=>Convert.ToString(r["device_name"])==name)>1;var choice=new AdapterChoice{Id=id,Name=name+(duplicate?" ("+(id+1)+")":""),Key=ProcessingPreferences.AdapterKey(row)};adapterBox.Items.Add(choice);if(id==selectedDeviceId&&GpuBackend!="cpu"){selectedDeviceName=name;if(processingMode=="gpu")adapterBox.SelectedItem=choice;}}
-   state.Text=FriendlyDeviceStatus();technical.Text=deviceStatus+"\nLast result: "+lastExecution;
-   hardware.Text=rows.Count==0?"No graphics card found.":String.Join("\n",rows.Select(row=>Convert.ToString(row["device_name"])+" (#"+row["device_id"]+") - "+(Convert.ToDouble(row["dedicated_bytes"])/1073741824).ToString("0.0")+" GiB dedicated memory"));
-  }catch{if(!dialogClosed){state.Text=GpuBackend=="cpu"?"Using the processor.":"Using the current device.";hardware.Text="Device details are unavailable.";}}};
-  ApplyDialogAppearance(dialog);root.Background=dialog.Background;retry.Foreground=appearance.Text;collect.Foreground=appearance.Text;more.Foreground=appearance.Text;
+   state.Text=FriendlyDeviceStatus();
+  }catch{if(!dialogClosed){state.Text=GpuBackend=="cpu"?"Using the processor.":"Using the current device.";}}};
+  ApplyDialogAppearance(dialog);root.Background=dialog.Background;retry.Foreground=appearance.Text;collect.Foreground=appearance.Text;
 #if CLOSE_REGRESSION
   if(ProcessingSettingsCreatedOverride!=null)ProcessingSettingsCreatedOverride(dialog);
 #endif

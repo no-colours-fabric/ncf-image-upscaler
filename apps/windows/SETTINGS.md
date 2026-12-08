@@ -2,8 +2,7 @@
 
 Open **Settings**. Choose Automatic (default display GPU), CPU, or a named GPU;
 choose whether a reported GPU error may retry on CPU, then **Save settings**.
-Cancel leaves choices unchanged. Settings work without a GPU and show the current
-device, the reason for CPU use and measured backend of the last result.
+Cancel leaves choices unchanged. Settings work without a GPU and show the currently used device.
 
 `processing.preferences` stores defaults atomically under normal Windows app data.
 New windows/restarts read the latest defaults; other open windows keep their choices.
@@ -13,11 +12,12 @@ The toolbar GPU On/Off shortcut is retained; a local weight-free check may find
 an available GPU even when enhancement is explicitly set to CPU. This probe does
 not validate image correctness on a full model. No model downloads occur in it.
 
-The default dialog contains only a device choice, current device and optional
-report collection/export. More options is collapsed by default and contains the
-CPU retry setting, device/backend details, report folder and model management.
+The dialog shows a device choice/current device, the CPU retry checkbox and
+optional report collection. Export and Open report folder share one row, with
+Manage models below. Hardware/memory/backend detail text and the More options
+expander are absent.
 The window is capped to the owner's monitor work area. The body scrolls when
-expanded or on a small screen; Save and Cancel remain outside the scroll area.
+needed on a small screen; Save and Cancel remain outside the scroll area.
 
 ## Optional diagnostics
 
@@ -43,7 +43,7 @@ screenshots are omitted. Export is available while collection is OFF.
 
 ## Models and known issues
 
-**More options ? Manage models** retains visible preparation/repair. Models stay outside the
+**Manage models** retains visible preparation/repair. Models stay outside the
 installer and inference never downloads. Current defects remain open:
 
 - [#4 NVIDIA MX110 silent zero Photo output](https://github.com/no-colours-fabric/ncf-image-upscaler/issues/4).

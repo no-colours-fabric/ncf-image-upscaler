@@ -27,18 +27,21 @@ class ProcessingSettingsRegression {
  static void Change(MainWindow w,int index,bool diagnostic){
   w.ProcessingSettingsCreatedOverride=dialog=>{dialog.Loaded+=async delegate{
    await Task.Delay(20);var tree=Tree(dialog);dialog.UpdateLayout();
-   var retryControl=(CheckBox)tree.Single(e=>e.Name=="CpuRetry");var collectControl=(CheckBox)tree.Single(e=>e.Name=="RecordDiagnostics");var more=(Expander)tree.Single(e=>e.Name=="ProcessingDetails");var saveButton=(Button)tree.Single(e=>e.Name=="SaveProcessingSettings");
+   var retryControl=(CheckBox)tree.Single(e=>e.Name=="CpuRetry");var collectControl=(CheckBox)tree.Single(e=>e.Name=="RecordDiagnostics");var state=(TextBlock)tree.Single(e=>e.Name=="CurrentProcessingDevice");var export=(Button)tree.Single(e=>e.Name=="ExportReport");var folder=(Button)tree.Single(e=>e.Name=="OpenReportFolder");var models=(Button)tree.Single(e=>e.Name=="ManageModels");var saveButton=(Button)tree.Single(e=>e.Name=="SaveProcessingSettings");
    Check(retryControl.Foreground==dialog.Foreground&&collectControl.Foreground==dialog.Foreground,"Settings checkbox text uses the active appearance foreground");
-   Check(more.Foreground==dialog.Foreground,"More options text follows the active appearance");
-   Check(!more.IsExpanded&&!retryControl.IsVisible,"Technical details and retry option are collapsed by default");
+   Check(!tree.OfType<Expander>().Any(),"More options expander removed");
+   Check(retryControl.IsVisible&&retryControl.TranslatePoint(new Point(0,0),dialog).Y>=state.TranslatePoint(new Point(0,state.ActualHeight),dialog).Y&&retryControl.TranslatePoint(new Point(0,retryControl.ActualHeight),dialog).Y<collectControl.TranslatePoint(new Point(0,0),dialog).Y,"Retry checkbox is below current device and above diagnostics");
+   Check(Math.Abs(export.TranslatePoint(new Point(0,0),dialog).Y-folder.TranslatePoint(new Point(0,0),dialog).Y)<1&&folder.TranslatePoint(new Point(0,0),dialog).X>export.TranslatePoint(new Point(export.ActualWidth,0),dialog).X,"Open report folder is right of Export in the same row");
+   Check(models.IsVisible&&models.TranslatePoint(new Point(0,0),dialog).Y>export.TranslatePoint(new Point(0,export.ActualHeight),dialog).Y,"Manage models is visible below diagnostics");
+   Check(!tree.OfType<TextBlock>().Any(t=>t.Text.Contains("dedicated memory")||t.Text.StartsWith("Last result:")||t.Text.StartsWith("GPU is available:")),"Technical hardware/memory/backend text removed");
    Check(dialog.ActualHeight<=420,"Default Settings is compact (at most 420 DIPs including title)");
    Check(tree.OfType<TextBlock>().Where(t=>t.IsVisible).All(t=>t.Text.Length<110),"Default view uses short text instead of technical paragraphs");
    var visual=(FrameworkElement)dialog.Content;var render=new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth),(int)Math.Ceiling(visual.ActualHeight),96,96,PixelFormats.Pbgra32);var drawing=new DrawingVisual();using(var context=drawing.RenderOpen())context.DrawRectangle(new VisualBrush(visual),null,new Rect(0,0,visual.ActualWidth,visual.ActualHeight));render.Render(drawing);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(render));using(var f=File.Create(Path.Combine(root,diagnostic?"settings-light-component.png":"settings-studio-component.png")))png.Save(f);
-   more.IsExpanded=true;dialog.MaxHeight=Math.Min(dialog.MaxHeight,300);await Task.Delay(20);dialog.UpdateLayout();
+   dialog.MaxHeight=Math.Min(dialog.MaxHeight,300);await Task.Delay(20);dialog.UpdateLayout();
    var body=(ScrollViewer)tree.Single(e=>e.Name=="SettingsBody");var bottom=saveButton.TranslatePoint(new Point(0,saveButton.ActualHeight),dialog).Y;
    Check(dialog.ActualHeight<=300.01&&bottom<=dialog.ActualHeight&&saveButton.IsVisible,"Small work area caps dialog height and keeps Save visible");
-   Check(body.ScrollableHeight>0,"Expanded details scroll within the bounded window");
-   Check(retryControl.IsVisible,"Advanced retry option remains available on demand");
+   Check(body.ScrollableHeight>0,"Body scrolls within the bounded window");
+   Check(retryControl.IsVisible,"Retry remains available without opening a hidden section");
    var select=(ComboBox)tree.Single(e=>e.Name=="ProcessingDevice");select.SelectedIndex=index;collectControl.IsChecked=diagnostic;saveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
   };};
   var settings=(Button)Field(w,"settingsButton");Check(settings.IsVisible&&LogicalTreeHelper.GetParent(settings)!=null&&Convert.ToString(settings.Content).StartsWith("Settings"),"Settings is the visible toolbar button");settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Wait(()=>!(bool)Field(w,"gpuChecking"));
