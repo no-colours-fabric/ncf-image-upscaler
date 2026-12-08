@@ -1,0 +1,57 @@
+{
+  "version": "0.3.0",
+  "base_commit": "e0c223ed4a306264af6321338a9fa26641feaa7a",
+  "scope": "Settings, opt-in retained diagnostics and window-size preferences; bugs #4/#5 not fixed",
+  "settings_policy": {
+    "assertions": 39,
+    "result": "PASS",
+    "report": "settings-policy-0.3.0.txt",
+    "origin": "current source controlled WPF toolbar Click/layout/preferences, synthetic adapter inventory, no inference/network"
+  },
+  "settings_real_worker": {
+    "assertions": 55,
+    "result": "PASS",
+    "report": "settings-worker-9213bd5.txt",
+    "source_commit": "9213bd53e0b5d3624d29d2c4ddbb52374ef5c508",
+    "origin": "approved-layout bundle, small real CPU Fast RGBA attempts OFF/ON/OFF and real weight-free capability processes; source harness, no native input"
+  },
+  "diagnostic_privacy": {
+    "assertions": 24,
+    "result": "PASS",
+    "origin": "current source controlled DiagnosticRegression, strict allowlist/Unicode exception redaction/no-clobber ZIP, simulated capability; exit0"
+  },
+  "ui": {
+    "dialog_assertions": 84,
+    "appearance_assertions": 18,
+    "maximize_assertions": 17,
+    "gpu_startup_assertions": 11,
+    "window_size_assertions": 55,
+    "result": "PASS",
+    "origin": "current check-ui.ps1 source harness; isolated preferences and real HWND monitor queries; no native desktop input"
+  },
+  "lifecycle": {
+    "close_cases": 7,
+    "locate_escape_assertions": 10,
+    "result": "PASS",
+    "reports": [
+      "close-0.3.0.txt",
+      "locate-escape-0.3.0.txt"
+    ],
+    "origin": "current controlled WPF callbacks/scripted decisions, synthetic pending results and other-window worker"
+  },
+  "lint": {
+    "ruff_version": "0.14.2",
+    "python_files": 21,
+    "check": "PASS",
+    "format": "PASS"
+  },
+  "models_and_runtime": "unchanged pins from 0.2.0; old 18/6 model matrix and Intel GPU evidence not rerun/relabelled",
+  "known_open_issues": [
+    4,
+    5
+  ],
+  "native_gui_full_flow_verified": false,
+  "new_nvidia_correctness_claim": false,
+  "full_macos_parity": false,
+  "release_installer_identity": "reported separately for clean candidate and final tagged rebuild"
+}

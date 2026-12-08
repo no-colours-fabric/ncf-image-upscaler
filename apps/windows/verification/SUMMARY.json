@@ -1,6 +1,6 @@
 {
   "version": "0.1.0-preview.1",
-  "status": "candidate09 native launch/enhance reported by user; reviewed source/CI; final merged-tag distribution publication pending",
+  "status": "Windows 0.3.0 source/candidate review pending; historical evidence retained separately",
   "os": "Windows 10 x64 build 19045",
   "framework": "4.8",
   "python": "3.11.3 embedded",
@@ -62,10 +62,9 @@
     "prompt_context": "candidate09 update, startup, small image, Fast x1, Enhance, Save",
     "limits": "The answer confirms launch/enhance only. Save, fresh empty-cache download, RGBA, cancel, close, Escape and full parity were not separately confirmed."
   },
-  "current_release_version": "0.2.0",
-  "release_naming": "Windows0.2.0/windows-v0.2.0, ordinary non-latest release. Existing candidate09/version fields are historical 0.1.0 evidence and do not describe the new installer.",
+  "current_release_version": "0.3.0",
+  "release_naming": "Windows 0.3.0/windows-v0.3.0, ordinary non-latest release. Older fields/reports remain historical evidence; not new GPU validation.",
   "current_release_reports": [
-    "gpu-0.2.0.json",
-    "ui-0.2.0.json"
+    "settings-0.3.0.json"
   ]
 }
