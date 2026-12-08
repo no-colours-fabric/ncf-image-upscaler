@@ -7,8 +7,8 @@
 [Setup]
 AppId={{9E930EC1-F26D-4D70-A5F3-18F7C2D22360}
 AppName=NCF Image Upscaler
-AppVersion=0.2.0
-AppVerName=NCF Image Upscaler for Windows 0.2.0
+AppVersion=0.3.0
+AppVerName=NCF Image Upscaler for Windows 0.3.0
 AppPublisher=no-colours-fabric
 AppPublisherURL=https://github.com/no-colours-fabric/ncf-image-upscaler
 DefaultDirName={localappdata}\Programs\NCF Image Upscaler
@@ -21,7 +21,7 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 OutputDir={#ArtifactRoot}
-OutputBaseFilename=NCFImageUpscaler-0.2.0-windows-x64-setup
+OutputBaseFilename=NCFImageUpscaler-0.3.0-windows-x64-setup
 SetupIconFile={#Payload}\resources\App.ico
 UninstallDisplayIcon={app}\NCF Image Upscaler.exe
 CloseApplications=yes

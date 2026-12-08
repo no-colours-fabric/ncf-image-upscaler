@@ -1,44 +1,45 @@
-# NCF Image Upscaler for Windows 0.2.0
+# NCF Image Upscaler for Windows 0.3.0
 
-Local GPU/CPU image enhancement. No accounts or hosted processing.
-Unsigned Windows x64 installer; tested on Windows 10 x64 build 19045.
-DirectML GPU execution was checked on Intel UHD Graphics; CPU remains available.
-Windows 11, other GPU vendors and full native macOS parity are not validated.
+## Changes
 
-The application installs for the current user, without admin **if .NET Framework
-4.8 and a suitable Microsoft Visual C++ x64 Runtime are already available**.
-Setup checks prerequisites before copying program files. Installing missing
-system prerequisites may require administrator permission. Use the official
-[Microsoft Visual C++ download](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist),
-not individual DLL downloads. Python is included; no developer tools are needed.
+- Settings now provides Automatic, CPU or a named graphics card. Saved choices
+  are resolved by hardware descriptor after restart; a missing or ambiguous
+  device uses CPU with an explanation.
+- Diagnostic reports are optional and OFF by default. Existing reports remain
+  available for manual export, including reports from the older Diagnostics app.
+  No automatic upload, images, original names/paths or raw logs in the ZIP.
+- Compact Settings: CPU retry below device selection, report/export buttons in
+  one row and model management below. No technical hardware/status paragraphs.
+- Remember the normal size of the last closed window; open centered and reduce
+  proportionally to the monitor work area when needed. Closing cancellation
+  does not change the saved size. Maximized state is not restored.
 
-**No weights in the installer or GitHub assets.** Missing/damaged models are
-prepared automatically from Hugging Face (about 150 MiB for all presets), with
-visible progress and Cancel. Valid caches need no network. Models offers repair
-and retry; failed/cancelled setup does not start inference or silently retry.
-Files are pinned and verified before atomic publication; the image worker never
-downloads. A pending enhancement starts only if source/preset/window remain current.
-The ORT platform telemetry API is explicitly disabled before session processing.
-OS-wide telemetry/network isolation is not claimed.
+## Known GPU issues
 
-GPU On/Off prefers DirectML or forces CPU. If no compatible GPU execution is
-available, the button is hidden. Device/session failures fall back to CPU with
-visible diagnostics; profiled mixed GPU/CPU graphs are labelled. GPU speed is
-hardware/workload dependent, and initial compilation can take minutes.
+**This release does not fix the observed NVIDIA MX110/DirectML problems.**
+Photo can return a black image without reporting an error (#4). A later GPU
+error and CPU retry can leave previously corrupted GPU tiles in the final image
+(#5). If affected, choose Processor (CPU) in Settings and repeat the entire
+image. Successful device detection and an exit0 do not guarantee image quality.
 
-Soft / Fluent / Studio appear after Models, with the last choice saved for new
-windows and launches. Controls and caption are compact, maximization respects
-the taskbar, and Studio dialogs use readable light text on dark surfaces.
+- https://github.com/no-colours-fabric/ncf-image-upscaler/issues/4
+- https://github.com/no-colours-fabric/ncf-image-upscaler/issues/5
 
-Photo / Illustration / Fast; ×1 / ×2 / ×4; partial RGBA and ICC preservation;
-original/result comparison; separate PNG export and original/alias protection.
-Large CPU jobs may be slow or safely resource-limited. Photo ×1/×2 remains
-untiled. Uninstall removes program files and shortcuts, retaining downloaded
-models, preferences and user originals/results.
+## Installation and verification limits
 
-Verify `SHA256SUMS.txt`. Keep the macOS stable download separate; this release is
-an independent Windows release and must not be marked latest.
+Per-user x64 installation; no models in the installer or GitHub assets. Missing
+models are prepared visibly/cancellably from pinned Hugging Face artifacts before
+inference. Verified caches need no network. ORT telemetry remains disabled.
 
-ORT platform telemetry is disabled for image and capability sessions. The included
-DirectML native runtime has separate Microsoft software license terms, retained
-in licenses. This does not claim OS-wide diagnostic-data or network isolation.
+Existing .NET Framework4.8 and Microsoft Visual C++ x64 Runtime14.29+ with the
+required exports are prerequisites. Installing a missing system prerequisite
+may require administrator permission. Python is included; setup is unsigned.
+
+Tested Windows10 x64 build19045. Local evidence distinguishes controlled WPF
+layout/settings/lifecycle checks from small real CPU enhancements and weight-free
+GPU capability processes. Prior Intel UHD model execution evidence is separate;
+no new NVIDIA correctness, Windows11, full native parity or OS network-block
+claim is made. Runtime/model versions are unchanged from Windows0.2.0.
+
+Uninstall keeps models, preferences, diagnostics and user originals/results.
+Windows releases do not replace the latest macOS release.

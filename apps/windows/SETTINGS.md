@@ -62,3 +62,7 @@ runs controlled selection/settings checks plus three small real CPU enhancements
 and weight-free capability processes. It never downloads models. `check-ui.ps1`,
 `check-components.ps1` and `check-diagnostics.ps1` cover related geometry/lifecycle/
 privacy cases. Component renders are not native desktop screenshots.
+
+`check-settings.ps1 -PolicyOnly -TestRoot <new-test-root> -Bundle <bundle>`
+uses controlled inventory and skips model inference/capability processes. CI
+runs this mode plus the report allowlist/export checks without downloading models.

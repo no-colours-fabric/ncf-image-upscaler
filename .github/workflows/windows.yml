@@ -63,6 +63,10 @@ jobs:
       - name: Appearance, settings, dialogs and maximized work-area regressions
         run: |
           ./apps/windows/scripts/check-ui.ps1 -TestRoot "$env:RUNNER_TEMP/ncf-ui"
+      - name: Settings entry, opt-in policy, adapter persistence and report privacy (no models)
+        run: |
+          ./apps/windows/scripts/check-settings.ps1 -PolicyOnly -TestRoot "$env:RUNNER_TEMP/ncf-settings" -Bundle "$env:RUNNER_TEMP/ncf-build/app"
+          ./apps/windows/scripts/check-diagnostics.ps1 -TestRoot "$env:RUNNER_TEMP/ncf-diagnostics"
       - name: Native prerequisite policy and actual runtime readiness
         run: |
           ./apps/windows/scripts/check-prerequisites.ps1 -TestRoot "$env:RUNNER_TEMP/ncf-prerequisites"
@@ -74,7 +78,7 @@ jobs:
         run: |
           $build=Get-Content "$env:RUNNER_TEMP/ncf-build/app/resources/build.json" -Raw | ConvertFrom-Json
           if($build.source_commit -ne $env:GITHUB_SHA -or $build.source_dirty -ne $false -or $build.model_weights_bundled -ne $false){throw 'Clean tagged source / weight-free provenance mismatch'}
-          $setup='NCFImageUpscaler-0.2.0-windows-x64-setup.exe'
+          $setup='NCFImageUpscaler-0.3.0-windows-x64-setup.exe'
           $allowed=@($setup,'SHA256SUMS.txt') | Sort-Object
           $actual=@(Get-ChildItem "$env:RUNNER_TEMP/ncf-build/installer" -Recurse -File | ForEach-Object {$_.Name}) | Sort-Object
           if(Compare-Object $allowed $actual){throw 'Unexpected distributable file'}
@@ -90,7 +94,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           path: |
-            ${{ runner.temp }}/ncf-build/installer/NCFImageUpscaler-0.2.0-windows-x64-setup.exe
+            ${{ runner.temp }}/ncf-build/installer/NCFImageUpscaler-0.3.0-windows-x64-setup.exe
             ${{ runner.temp }}/ncf-build/installer/SHA256SUMS.txt
 
   draft-release:

@@ -1,0 +1,40 @@
+PASS Diagnostics OFF by default; existing auto/retry defaults retained
+PASS Reading default creates no settings or diagnostics file
+PASS Changed ordinal resolves by hardware descriptor
+PASS Missing adapter does not silently select another GPU
+PASS Identical ambiguous adapters rejected safely
+PASS Atomic settings save
+PASS New window resolves saved card despite ordinal change
+PASS Unavailable saved GPU activates CPU with explanation
+PASS Ambiguous saved GPU activates CPU with explanation
+PASS Atomic settings save
+PASS CPU preference and diagnostic OFF survive reopening
+PASS CPU setting has readable status
+PASS Settings is the visible toolbar button
+PASS Settings checkbox text uses the active appearance foreground
+PASS More options expander removed
+PASS Retry checkbox is below current device and above diagnostics
+PASS Open report folder is right of Export in the same row
+PASS Manage models is visible below diagnostics
+PASS Technical hardware/memory/backend text removed
+PASS Default Settings is compact (at most 420 DIPs including title)
+PASS Default view uses short text instead of technical paragraphs
+PASS Small work area caps dialog height and keeps Save visible
+PASS Body scrolls within the bounded window
+PASS Retry remains available without opening a hidden section
+PASS Controlled Settings entry saves opt-in
+PASS Settings is the visible toolbar button
+PASS Settings checkbox text uses the active appearance foreground
+PASS More options expander removed
+PASS Retry checkbox is below current device and above diagnostics
+PASS Open report folder is right of Export in the same row
+PASS Manage models is visible below diagnostics
+PASS Technical hardware/memory/backend text removed
+PASS Default Settings is compact (at most 420 DIPs including title)
+PASS Default view uses short text instead of technical paragraphs
+PASS Small work area caps dialog height and keeps Save visible
+PASS Body scrolls within the bounded window
+PASS Retry remains available without opening a hidden section
+PASS Controlled Settings entry returns diagnostics to OFF
+PASS Controlled OFF/ON preference checks do not create image reports
+39 controlled policy/layout checks; no network, user model or inference

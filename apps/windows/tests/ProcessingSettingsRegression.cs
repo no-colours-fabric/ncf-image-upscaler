@@ -54,6 +54,12 @@ class ProcessingSettingsRegression {
  w=Window(Inventory(Card(0,"Other GPU")));Check(!(bool)Field(w,"gpuAvailable")&&Convert.ToString(Field(w,"deviceStatus")).Contains("unavailable"),"Unavailable saved GPU activates CPU with explanation");w.ForceTestClose();w=null;
  w=Window(Inventory(Card(0,"Synthetic GPU"),Card(3,"Synthetic GPU")));Check(!(bool)Field(w,"gpuAvailable")&&Convert.ToString(Field(w,"deviceStatus")).Contains("ambiguous"),"Ambiguous saved GPU activates CPU with explanation");w.ForceTestClose();w=null;
  Save(new ProcessingOptions{DeviceMode="cpu",Diagnostics=false});w=Window(Inventory(adapter));Check(((System.Windows.Controls.Primitives.ToggleButton)Field(w,"gpuToggle")).IsChecked!=true&&!(bool)Field(w,"diagnosticsEnabled"),"CPU preference and diagnostic OFF survive reopening");Check(Convert.ToString(Field(w,"deviceStatus")).Contains("CPU is selected"),"CPU setting has readable status");
+ if(args.Length>3&&args[3]=="policy-only"){
+  Change(w,1,true);Check(ProcessingPreferences.Read().Diagnostics,"Controlled Settings entry saves opt-in");
+  Call(w,"ApplyAppearance",2);Change(w,1,false);Check(!ProcessingPreferences.Read().Diagnostics,"Controlled Settings entry returns diagnostics to OFF");
+  Check(!Directory.Exists(Path.Combine(AppPaths.DataRoot,"diagnostics")),"Controlled OFF/ON preference checks do not create image reports");w.ForceTestClose();w=null;
+  Console.WriteLine(checks+" controlled policy/layout checks; no network, user model or inference");return 0;
+ }
  string dir=Path.Combine(root,"images");Directory.CreateDirectory(dir);string source=Path.Combine(dir,"Цветной образец с пробелами.png");byte[] pixels=new byte[17*13*4];for(int i=0;i<pixels.Length;i+=4){pixels[i]=30;pixels[i+1]=100;pixels[i+2]=200;pixels[i+3]=(byte)((i/4)%255);}var bmp=BitmapSource.Create(17,13,96,96,PixelFormats.Bgra32,null,pixels,17*4);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(source))encoder.Save(f);var original=File.ReadAllBytes(source);
  Run((Task)Call(w,"OpenPath",source));((ComboBox)Field(w,"model")).SelectedIndex=2;((ComboBox)Field(w,"scale")).SelectedIndex=0;
  Run((Task)Call(w,"Enhance"));string reportDir=Path.Combine(AppPaths.DataRoot,"diagnostics");Check(!Directory.Exists(reportDir),"Actual default-OFF Enhance creates no diagnostic report directory");Check(File.Exists(Convert.ToString(Field(w,"resultPath"))),"Default-OFF real CPU Fast produced PNG");string firstResult=Convert.ToString(Field(w,"resultPath"));
