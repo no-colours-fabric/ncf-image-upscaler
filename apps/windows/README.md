@@ -32,6 +32,22 @@ preparation first, then starts the local worker only if the same image/preset
 is still current. Cancel/error preserves prior results and does not start a
 worker or silently retry. The image inference engine never downloads models.
 
+## Settings and optional diagnostics
+
+**Settings** contains device selection, diagnostics and model management.
+Choose Automatic (default graphics card), CPU, or a named GPU. Save settings
+applies to this window and stores defaults for new windows and future launches.
+Other open windows keep their choices. GPU descriptors are resolved on restart;
+missing/ambiguous matches use CPU with an explanation instead of a stale index.
+
+**Record diagnostic reports is OFF by default.** Enabling records future attempts
+and capability checks. OFF stops new detailed collection and report files,
+while preserving export of older reports, including the separate Diagnostics app.
+Export is explicit/local; images, source names/paths, raw runtime logs and user/
+machine identifiers are excluded. Nothing is transmitted automatically. Normal
+progress/errors and minimal execution-provider verification still work when OFF.
+See [Settings details](SETTINGS.md).
+
 ## GPU and appearance
 
 **GPU On / GPU Off** sits immediately left of Photo / Illustration / Fast.
@@ -43,10 +59,12 @@ first successful forward per session, not every tile or GPU utilization.
 
 GPU performance depends on hardware, model and size. First compilation can take
 minutes; a tiny image can be much faster on CPU. No universal speedup is promised.
-The 8 GiB process commit guard does not cap device VRAM; GPU failures may fall
-back to CPU or produce a readable error while preserving the previous result.
+The 8 GiB process commit guard does not cap device VRAM; Known defects remain open: [NVIDIA silent zero output (#4)](https://github.com/no-colours-fabric/ncf-image-upscaler/issues/4)
+and [late CPU retry retaining corrupt GPU tiles (#5)](https://github.com/no-colours-fabric/ncf-image-upscaler/issues/5).
+This settings change does not fix them. If a result looks wrong, select CPU
+and repeat the image; GPU availability does not establish image correctness.
 
-After **Models**, choose **Soft**, **Fluent** or **Studio**. The choice is saved
+After **Settings**, choose **Soft**, **Fluent** or **Studio**. The choice is saved
 immediately; new windows and future launches use the latest saved choice.
 Existing windows keep their appearance. Small toolbar controls, themed dialogs
 and a compact caption preserve room for the image. Maximization uses the current

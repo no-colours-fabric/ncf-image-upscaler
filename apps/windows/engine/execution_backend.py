@@ -6,26 +6,36 @@ from pathlib import Path
 
 
 class ExecutionBackend:
-    def __init__(self, ort, model, preference, output, emit):
+    def __init__(self, ort, model, preference, output, emit, device_id=0, allow_cpu_retry=True):
         self.ort, self.model, self.output, self.emit = ort, model, output, emit
+        self.device_id, self.allow_cpu_retry = device_id, allow_cpu_retry
         self.fallback_reason = ""
         self.node_events = {}
         self.profile_note = ""
         use_gpu = preference != "cpu" and "DmlExecutionProvider" in ort.get_available_providers()
+        if preference != "cpu" and not use_gpu and not allow_cpu_retry:
+            raise RuntimeError("Requested DirectML provider is unavailable; CPU retry is disabled")
         if preference != "cpu" and not use_gpu:
             self.fallback_reason = "DirectML is unavailable; using CPU"
         try:
             self.session = self.create(use_gpu)
         except Exception as error:
-            if not use_gpu:
+            if not use_gpu or not self.allow_cpu_retry:
                 raise
             self.fallback_reason = "DirectML initialization failed; using CPU: " + str(error)[:300]
+            self.emit("backend_retry", message=self.fallback_reason, device_id=self.device_id)
             self.session = self.create(False)
         self.backend = (
             "DirectML selected (execution pending)"
             if "DmlExecutionProvider" in self.session.get_providers()
             else "CPU"
         )
+        if (
+            use_gpu
+            and "DmlExecutionProvider" not in self.session.get_providers()
+            and not self.allow_cpu_retry
+        ):
+            raise RuntimeError("Requested GPU session could not be created; CPU retry is disabled")
         if use_gpu and "DmlExecutionProvider" not in self.session.get_providers():
             self.fallback_reason = (
                 self.fallback_reason or "DirectML could not be selected; using CPU"
@@ -41,7 +51,9 @@ class ExecutionBackend:
         o.enable_profiling = True
         o.profile_file_prefix = str(self.output.with_suffix(".execution"))
         providers = (
-            ["DmlExecutionProvider", "CPUExecutionProvider"] if gpu else ["CPUExecutionProvider"]
+            [("DmlExecutionProvider", {"device_id": str(self.device_id)}), "CPUExecutionProvider"]
+            if gpu
+            else ["CPUExecutionProvider"]
         )
         session = self.ort.InferenceSession(str(self.model), sess_options=o, providers=providers)
         session.disable_fallback()
@@ -84,10 +96,14 @@ class ExecutionBackend:
         try:
             result = self.session.run(outputs, inputs)
         except Exception as error:
-            if "DmlExecutionProvider" not in self.session.get_providers():
+            if (
+                "DmlExecutionProvider" not in self.session.get_providers()
+                or not self.allow_cpu_retry
+            ):
                 raise
             self.finish_profile(False)
             self.fallback_reason = "DirectML execution failed; using CPU: " + str(error)[:300]
+            self.emit("backend_retry", message=self.fallback_reason, device_id=self.device_id)
             self.session = self.create(False)
             self.profile_pending = True
             result = self.session.run(outputs, inputs)

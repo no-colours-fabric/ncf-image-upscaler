@@ -15,7 +15,7 @@ PROBE = (
 )
 
 
-def probe(directory):
+def probe(directory, device_id=0):
     import numpy as np
 
     ort = configure_runtime()
@@ -28,7 +28,9 @@ def probe(directory):
     options.profile_file_prefix = str(directory / "gpu-capability")
     options.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
     session = ort.InferenceSession(
-        base64.b64decode(PROBE), sess_options=options, providers=["DmlExecutionProvider"]
+        base64.b64decode(PROBE),
+        sess_options=options,
+        providers=[("DmlExecutionProvider", {"device_id": str(device_id)})],
     )
     session.disable_fallback()
     profile = None
@@ -59,6 +61,6 @@ def probe(directory):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(probe(Path(sys.argv[1]))))
+        print(json.dumps(probe(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 0)))
     except Exception as error:
         print(json.dumps(dict(available=False, reason=str(error)[:500])))

@@ -6,12 +6,16 @@ import json
 import math
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
+EMIT_LOCK = threading.RLock()
+
 
 def emit(event, **data):
-    print(json.dumps({"event": event, **data}, ensure_ascii=True), flush=True)
+    with EMIT_LOCK:
+        print(json.dumps({"event": event, **data}, ensure_ascii=True), flush=True)
 
 
 def main():
@@ -26,8 +30,13 @@ def main():
     parser.add_argument("--model", choices=["photo", "illustration", "fast"], required=True)
     parser.add_argument("--scale", type=int, choices=[1, 2, 4], required=True)
     parser.add_argument("--backend", choices=["auto", "cpu"], default="auto")
+    parser.add_argument("--device-id", type=int, default=0)
+    parser.add_argument("--no-cpu-retry", action="store_true")
+    parser.add_argument("--diagnostics", action="store_true")
     args = parser.parse_args()
-    from ncf_image_upscaler.imaging import open_image, upscale_image, validate_paths
+    if args.device_id < 0:
+        raise RuntimeError("GPU adapter index must be non-negative")
+    from ncf_image_upscaler.imaging import open_image, validate_paths
     from runtime_policy import configure_runtime
 
     ort = configure_runtime()
@@ -47,6 +56,7 @@ def main():
         )
     image, _ = open_image(args.input)
     width, height = image.size
+    input_mode = image.mode
     image.close()
     total = 1 if key == "photo2" else math.ceil(width / 256) * math.ceil(height / 256)
     emit(
@@ -54,6 +64,9 @@ def main():
         width=width,
         height=height,
         total=total,
+        requested_backend=args.backend,
+        device_id=args.device_id if args.backend != "cpu" else None,
+        mode=input_mode,
         model=args.model,
         scale=args.scale,
         backend="Preparing local backend",
@@ -63,9 +76,34 @@ def main():
             "The installed model failed its integrity check. "
             "Open Models and choose Download / Repair Models."
         )
-    from execution_backend import ExecutionBackend
 
-    session = ExecutionBackend(ort, model, args.backend, args.output, emit)
+    metrics = None
+    if args.diagnostics:
+        from diagnostic_metrics import Metrics
+        from gpu_devices import inventory
+
+        try:
+            emit("diagnostic", kind="hardware", inventory=inventory())
+        except Exception as error:
+            emit("diagnostic", kind="hardware_unavailable", error_type=type(error).__name__)
+        metrics = Metrics(emit, args.device_id, args.backend != "cpu")
+        metrics.begin()
+    try:
+        return process(
+            args, ort, model, key, native, total, input_mode, emit, metrics, spec["sha256"]
+        )
+    finally:
+        if metrics:
+            metrics.finish()
+
+
+def process(args, ort, model, key, native, total, input_mode, emit, metrics, model_hash):
+    from execution_backend import ExecutionBackend
+    from ncf_image_upscaler.imaging import upscale_image
+
+    session = ExecutionBackend(
+        ort, model, args.backend, args.output, emit, args.device_id, not args.no_cpu_retry
+    )
     emit(
         "ready",
         total=total,
@@ -78,7 +116,10 @@ def main():
     started = time.perf_counter()
     emit("phase", phase="preparing_image")
     result = upscale_image(
-        args.input, args.output, OnnxEngine(session, key, native, total, emit), scale=args.scale
+        args.input,
+        args.output,
+        OnnxEngine(session, key, native, total, emit, metrics),
+        scale=args.scale,
     )
     emit(
         "completed",
@@ -94,8 +135,9 @@ def main():
         profile_note=session.profile_note,
         profile_scope="first successful forward per session",
         fallback_reason=session.fallback_reason,
+        dark_tiles=metrics.black_tiles if metrics else 0,
         artifact=key,
-        artifact_sha256=spec["sha256"],
+        artifact_sha256=model_hash,
     )
     return 0
 
@@ -104,7 +146,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as error:
-        emit("error", message=str(error))
+        emit("error", message=str(error), error_type=type(error).__name__)
         import traceback
 
         traceback.print_exc(file=sys.stderr)

@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $app=Split-Path -Parent $PSScriptRoot
 New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
-$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll') | ForEach-Object {Join-Path $framework $_}
+$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll') | ForEach-Object {Join-Path $framework $_}
 $references+=@('WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll') | ForEach-Object {Join-Path $framework ('WPF/'+$_)}
 $exe=Join-Path $TestRoot 'AutoPreparationRegression.exe'
 $arguments=@('/nologo','/codepage:65001','/target:exe','/platform:x64','/define:CLOSE_REGRESSION,AUTO_PREPARATION_REGRESSION,MODELS_REGRESSION','/main:AutoPreparationRegression','/langversion:5',('/out:'+$exe))

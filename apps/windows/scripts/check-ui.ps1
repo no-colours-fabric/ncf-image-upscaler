@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$TestRoot)
 $ErrorActionPreference='Stop'
 $app=Split-Path -Parent $PSScriptRoot
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
-$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll') | ForEach-Object {Join-Path $framework $_}
+$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll') | ForEach-Object {Join-Path $framework $_}
 $references+=@('WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll') | ForEach-Object {Join-Path $framework ('WPF/'+$_)}
 foreach($test in @('DialogAppearanceRegression','AppearancePreferencesRegression','MaximizeRegression','GpuStartupRegression','WindowSizeRegression')) {
     $directory=Join-Path $TestRoot $test

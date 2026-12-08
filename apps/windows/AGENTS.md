@@ -27,3 +27,10 @@
   local capability probe; retain CPU fallback and report actual profiled providers.
   Disable ORT telemetry before both capability and image sessions. Preserve the
   separate Microsoft DirectML license and pinned native DLL/export checks.
+
+- GPU/CPU choices are normal Settings. Retained detailed diagnostics are opt-in
+  and OFF by default. OFF stops new collection/reports but preserves old export.
+  Never auto-enable diagnostics after failure or transmit reports automatically.
+  Saved GPU descriptors must resolve unambiguously; do not trust stale indexes.
+- Track NVIDIA silent-zero and partial-result recovery separately in issues4/5;
+  Settings and capability PASS do not establish either defect's fix.
