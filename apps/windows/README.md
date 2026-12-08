@@ -20,7 +20,7 @@ Python is included. The application is unsigned.
    automatically and prepares the required files from public Hugging Face.
 2. Progress, model sizes and Cancel are shown. Every file is verified with SHA-256
    before atomic publication; incomplete files are never used. Ready files are
-   reused without network. **Models…** offers an explicit repair/retry action.
+   reused without network. **Settings → Manage models…** offers an explicit repair/retry action.
 3. Open an image or folder, choose Photo / Illustration / Fast and ×1 / ×2 / ×4,
    then Enhance. After preparation, processing requires no network or account.
 4. Compare the original/result and choose Save or Save As to export a separate
