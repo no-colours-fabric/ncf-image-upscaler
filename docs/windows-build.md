@@ -128,6 +128,10 @@ After the tagged build and draft readback have been reviewed, run
 candidate checksum). No personal token is required: only this trusted manual
 job receives a built-in token with contents write and Actions read permissions.
 
+The publisher locates an existing release through the authorized paginated list,
+rejects ambiguous/missing matches, and reads/rechecks the same release ID. The
+tag-name endpoint is published-only and is not used to find drafts. The draft
+creator uses the same lookup to refuse an existing draft on a repeated tag run.
 The publisher checks VERSION/tag/source, a successful exact-tag Windows run and
 both installer/draft jobs, ordinary release flags, exactly two uploaded assets,
 downloaded sizes, setup SHA256 and exact SHA256SUMS bytes/hash. It rechecks identity

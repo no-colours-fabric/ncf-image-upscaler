@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Assets,[switch]$ValidateOnly)
 # Invoked only by a reviewed Windows-tag job. Never publishes/replaces a release.
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'release-lookup.ps1')
 $app=Split-Path -Parent $PSScriptRoot
 $version=(Get-Content (Join-Path $app 'VERSION') -Raw).Trim()
 if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Expected a numeric Windows release version'}
@@ -21,9 +22,7 @@ if($ValidateOnly){Write-Output 'Tag/source/two-file allowlist/checksums validate
 if(-not $env:GITHUB_TOKEN){throw 'The tag job must provide its scoped built-in token'}
 $api='https://api.github.com/repos/'+$env:GITHUB_REPOSITORY
 $headers=@{Authorization=('Bearer '+$env:GITHUB_TOKEN);Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
-$existing=$null
-try{$existing=Invoke-RestMethod -Uri ($api+'/releases/tags/'+$tag) -Headers $headers}
-catch{if([int]$_.Exception.Response.StatusCode -ne 404){throw}}
+$existing=Find-WindowsRelease $tag {param($page)Invoke-RestMethod -Uri ($api+'/releases?per_page=100&page='+$page) -Headers $headers}
 if($existing){throw 'A release already exists for this tag. Nothing was changed; inspect it manually. Published assets are never replaced and existing drafts are not silently overwritten.'}
 $notes=Get-Content (Join-Path $app 'packaging/RELEASE_NOTES.md') -Raw
 $title='NCF Image Upscaler for Windows '+$version

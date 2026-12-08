@@ -1,0 +1,39 @@
+{
+  "scope": "Publisher-only followup; frozen app/installer/tag/draft unchanged",
+  "base_commit": "26d4893712f6ebae738058a44ddad5af9b3f555a",
+  "live_observation": {
+    "tag_endpoint": "GET releases/tags/windows-v0.3.0 returned HTTP404 while draft existed",
+    "authorized_list_and_id": "GET releases list and releases/473555025 returned exact draft",
+    "release_id": 473555025,
+    "draft": true,
+    "prerelease": false,
+    "source_commit": "26d4893712f6ebae738058a44ddad5af9b3f555a",
+    "setup_bytes": 54804926,
+    "setup_sha256": "f1156c9f07c2e5432d5ccc2c6e2e442dd051b9b9c4555cc7c932e4c591c00769",
+    "checksums_bytes": 112,
+    "checksums_sha256": "7e3f9650028040fa27b1725bccbe787be1943c4929c67e67a933061a24eb6f80",
+    "tagged_ci_run": 48038336109,
+    "installer_job": 147380789691,
+    "draft_job": 147381888483,
+    "roundtrip_hash_origin": "successful tagged draft job downloaded both uploaded files and verified hashes; local public downloads wait for publication"
+  },
+  "failing_before": "Offline real-API-shaped HTTP404 response caused verify-only baseline to fail before PATCH; original21 mocks had incorrectly allowed draft by tag",
+  "fix": "Shared bounded20-page/100-per-page list lookup, exact unique tag, same ID initial/recheck/readback; creator refuses existing drafts before POST",
+  "controlled_policy_cases": 31,
+  "controlled_policy_report": "publish-lookup-policy-0.3.0.txt",
+  "mock_transport": "Every HTTP/download/PATCH replaced; by-tag always404, valid draft on page2, ambiguity/no-match/malformed/ID mismatch fail, published identical idempotent",
+  "powershell_local": "5.1",
+  "published": false,
+  "new_installer_build_or_inference": false,
+  "empty_page_review": {
+    "before_json_empty_pages": {
+      "powershell_5_1": "30PASS including []firstpage and targetin100records+[]terminalpage",
+      "pwsh_ci_run": 48040327643,
+      "pwsh_job": 147387682170,
+      "pwsh_result": "30PASS on tests-only e49d2caa8eebcd8e1e7557d1462b92481b4bb363"
+    },
+    "explicit_null_representation": "Confirmed PS5.1 before-fix helper throws Malformed release-list response for return $null; @($null) has one element. This is distinct from empty JSON-array/pipeline behavior.",
+    "fix": "Initialize rows to empty; enumerate response only when non-null. Malformed actual list records still rejected.",
+    "after_powershell_5_1": "31PASS including null transport and creator no-match; updated pwsh CI pending"
+  }
+}
