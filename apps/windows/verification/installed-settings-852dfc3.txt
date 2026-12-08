@@ -1,0 +1,56 @@
+PASS Diagnostics OFF by default; existing auto/retry defaults retained
+PASS Reading default creates no settings or diagnostics file
+PASS Changed ordinal resolves by hardware descriptor
+PASS Missing adapter does not silently select another GPU
+PASS Identical ambiguous adapters rejected safely
+PASS Atomic settings save
+PASS New window resolves saved card despite ordinal change
+PASS Unavailable saved GPU activates CPU with explanation
+PASS Ambiguous saved GPU activates CPU with explanation
+PASS Atomic settings save
+PASS CPU preference and diagnostic OFF survive reopening
+PASS CPU setting has readable status
+PASS Actual default-OFF Enhance creates no diagnostic report directory
+PASS Default-OFF real CPU Fast produced PNG
+PASS Settings is the visible toolbar button
+PASS Settings checkbox text uses the active appearance foreground
+PASS More options expander removed
+PASS Retry checkbox is below current device and above diagnostics
+PASS Open report folder is right of Export in the same row
+PASS Manage models is visible below diagnostics
+PASS Technical hardware/memory/backend text removed
+PASS Default Settings is compact (at most 420 DIPs including title)
+PASS Default view uses short text instead of technical paragraphs
+PASS Small work area caps dialog height and keeps Save visible
+PASS Body scrolls within the bounded window
+PASS Retry remains available without opening a hidden section
+PASS Settings dialog saves diagnostic ON
+PASS ON Enhance records exactly one attempt
+PASS ON path records actual detailed worker data and success
+PASS Settings is the visible toolbar button
+PASS Settings checkbox text uses the active appearance foreground
+PASS More options expander removed
+PASS Retry checkbox is below current device and above diagnostics
+PASS Open report folder is right of Export in the same row
+PASS Manage models is visible below diagnostics
+PASS Technical hardware/memory/backend text removed
+PASS Default Settings is compact (at most 420 DIPs including title)
+PASS Default view uses short text instead of technical paragraphs
+PASS Small work area caps dialog height and keeps Save visible
+PASS Body scrolls within the bounded window
+PASS Retry remains available without opening a hidden section
+PASS Settings dialog saves OFF again
+PASS Turning OFF stops new diagnostic collection and preserves older report
+PASS Old reports remain exportable while diagnostic collection is OFF
+PASS Export includes older Diagnostics-app reports without moving or deleting them
+PASS Source remains byte-identical through OFF/ON/OFF enhancements
+PASS Reopened window uses saved OFF and CPU
+PASS Atomic settings save
+PASS Actual capability process creates no diagnostic report when OFF
+PASS Atomic settings save
+PASS Actual capability process records a report only after opt-in
+PASS Atomic settings save
+PASS Later OFF capability process stops new collection again
+PASS Atomic settings save
+PASS Fresh process reads saved device and diagnostic opt-in
+55 checks; controlled device inventory/WPF choices + actual small CPU inference, no native desktop input/GPU compatibility claim

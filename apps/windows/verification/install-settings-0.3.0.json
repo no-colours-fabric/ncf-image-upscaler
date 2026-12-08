@@ -1,0 +1,21 @@
+{
+  "source_commit": "852dfc39f7ff4b72ff7c31baf77c4836511aff7f",
+  "source_dirty": false,
+  "old_version": "0.2.0",
+  "new_version": "0.3.0",
+  "isolated_app_id": true,
+  "scope": "Real silent Inno install/upgrade/reinstall/uninstall with test-only AppId, shortcut/display names and absolute info/license paths; normal installation is untouched",
+  "old_payload": "Reviewed 0.2.0 candidate02, not byte-identical public CI setup",
+  "new_payload": "Exact clean candidate02 app payload",
+  "install_exit": 0,
+  "upgrade_exit": 0,
+  "reinstall_exit": 0,
+  "uninstall_exit": 0,
+  "installed_payload_files_verified": 2835,
+  "originals_saved_nested_images_unchanged": true,
+  "external_model_hashes_unchanged": true,
+  "normal_registration_shortcuts_exe_preferences_unchanged": true,
+  "installed_worker_report": "installed-worker/report.txt",
+  "installed_worker_origin": "Current source WPF harness using actual installed embedded runtime/engine; three small CPU Fast RGBA attempts OFF/ON/OFF plus capability; not mouse input on installed EXE",
+  "native_gui_full_flow_verified": false
+}

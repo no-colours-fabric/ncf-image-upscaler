@@ -59,5 +59,16 @@
     "named_gpu_cpu_shortcut": "Old source fails namedGPU1 -> SettingsCPU -> toolbarOn descriptor assertion. CPU now retains last selected descriptor/name; On restores checked adapter and explicit mode across reopen/ordinal change.",
     "late_inventory": "After only shortcut fix, deferred inventory overwrites user CPU and test fails. Selection/input guard now preserves CPU and explicit Automatic; bounded inventory completion tests PASS.",
     "worker_model_help": "Actionable error strings now point to Settings > Manage models."
+  },
+  "installed_candidate02": {
+    "source_commit": "852dfc39f7ff4b72ff7c31baf77c4836511aff7f",
+    "report": "install-settings-0.3.0.json",
+    "worker_report": "installed-settings-852dfc3.txt",
+    "origin": "actual isolated test-AppId setup/upgrade/reinstall/uninstall, all2835 installed payload hashes and source verified; source WPF harness with installed runtime, not native mouse input"
+  },
+  "publish_policy": {
+    "cases": 21,
+    "report": "publish-policy-0.3.0.txt",
+    "origin": "every HTTP response, asset download and PATCH replaced by small offline fixture; no token/network/real release; runtime/UI unchanged"
   }
 }

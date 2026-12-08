@@ -120,6 +120,26 @@ causes a safe failure instead of replacement. Final publication remains a separa
 reviewed operation. Local builds use scratch space inside the chosen build root;
 developer artifacts can stay entirely on D:.
 
+After the tagged build and draft readback have been reviewed, run
+**Publish verified Windows release** (`windows-publish.yml`) manually from
+**main** in GitHub Actions. Supply `tag` (`windows-v0.3.0`),
+`expected_source_sha` (the reviewed actual merge commit) and
+`expected_setup_sha256` (the tagged draft installer checksum, not a local
+candidate checksum). No personal token is required: only this trusted manual
+job receives a built-in token with contents write and Actions read permissions.
+
+The publisher checks VERSION/tag/source, a successful exact-tag Windows run and
+both installer/draft jobs, ordinary release flags, exactly two uploaded assets,
+downloaded sizes, setup SHA256 and exact SHA256SUMS bytes/hash. It rechecks identity
+before clearing draft with `make_latest=false`, then reads back the release and
+unchanged latest macOS release. It never uploads/replaces files, creates tags or
+merges code. Repeating an identical published release verifies it without PATCH.
+`publish-release.ps1 -ValidateOnly` performs all read/download checks but does not
+publish. `check-publish-policy.ps1 -TestRoot <fresh-root>` replaces every HTTP call,
+download and PATCH with small offline fixtures; its PASS is not real GitHub
+publication evidence. If no authorized dispatch tool/browser is available, the
+owner performs this one concrete final workflow run with the reviewed inputs.
+
 ## Windows 0.3.0 checks
 
 The lock uses `onnxruntime-directml==1.17.3`, including its CPU provider; do not

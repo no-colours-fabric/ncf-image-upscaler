@@ -2,7 +2,7 @@ name: Windows
 
 on:
   pull_request:
-    paths: ['apps/windows/**', 'src/ncf_image_upscaler/imaging.py', '.github/workflows/windows.yml']
+    paths: ['apps/windows/**', 'src/ncf_image_upscaler/imaging.py', '.github/workflows/windows.yml', '.github/workflows/windows-publish.yml']
   push:
     tags: ['windows-v*']
   workflow_dispatch:
@@ -73,6 +73,9 @@ jobs:
       - name: Automatic preparation lifecycle (controlled transport, no model downloads)
         run: |
           ./apps/windows/scripts/check-auto-preparation.ps1 -TestRoot "$env:RUNNER_TEMP/ncf-auto-preparation"
+      - name: Manual publication policy (offline mocks, no token or release mutation)
+        run: |
+          ./apps/windows/scripts/check-publish-policy.ps1 -TestRoot "$env:RUNNER_TEMP/ncf-publish-policy"
       - name: Verify source identity and exact distributable allowlist
         id: provenance
         run: |

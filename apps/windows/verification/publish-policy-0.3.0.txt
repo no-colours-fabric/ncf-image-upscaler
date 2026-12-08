@@ -1,0 +1,22 @@
+PASS branch-gate
+PASS event-gate
+PASS repository-gate
+PASS workflow-checkout-gate
+PASS tag-target-gate
+PASS release-source-gate
+PASS tagged-run-not-pr
+PASS tagged-run-source-gate
+PASS draft-job-must-succeed
+PASS exact-two-assets
+PASS exact-case-asset-names
+PASS uploaded-assets-only
+PASS download-size-gate
+PASS download-digest-gate
+PASS checksums-content-gate
+PASS prerelease-rejected
+PASS latest-macos-preserved
+PASS verify-only-does-not-publish
+PASS publish-existing-verified-draft
+PASS published-identical-is-idempotent
+PASS published-readback-mismatch-detected
+Offline fixtures replace ALL HTTP responses/downloads/PATCH; no network, token, real release or inference used.

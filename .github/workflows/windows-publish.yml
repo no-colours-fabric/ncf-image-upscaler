@@ -1,0 +1,45 @@
+name: Publish verified Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Windows version tag
+        required: true
+        type: string
+      expected_source_sha:
+        description: Reviewed merge commit (40 lowercase hexadecimal characters)
+        required: true
+        type: string
+      expected_setup_sha256:
+        description: Reviewed tagged installer SHA256 (64 lowercase hexadecimal characters)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'no-colours-fabric/ncf-image-upscaler'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: windows-release-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify existing tagged draft and publish without replacing assets
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NCF_RELEASE_TAG: ${{ inputs.tag }}
+          NCF_EXPECTED_SOURCE: ${{ inputs.expected_source_sha }}
+          NCF_EXPECTED_SETUP_SHA256: ${{ inputs.expected_setup_sha256 }}
+        run: |
+          ./apps/windows/scripts/publish-release.ps1 -Tag $env:NCF_RELEASE_TAG -ExpectedSourceSha $env:NCF_EXPECTED_SOURCE -ExpectedSetupSha256 $env:NCF_EXPECTED_SETUP_SHA256
