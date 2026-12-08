@@ -32,7 +32,10 @@ class Runtime:
         )
 
     def InferenceSession(self, model, sess_options, providers):
-        gpu = "DmlExecutionProvider" in providers
+        gpu = any(
+            (p[0] if isinstance(p, tuple) else p) == "DmlExecutionProvider" for p in providers
+        )
+        self.last_providers = providers
         if gpu and self.mode == "init_failure":
             raise RuntimeError("Controlled GPU initialization failure")
         assert sess_options.enable_mem_pattern is False
@@ -149,3 +152,23 @@ for case in [
     encoding="utf-8",
 )
 print(json.dumps(rows))
+
+# Explicit DXGI selection and opt-out of automatic CPU retry.
+selected = Runtime("gpu")
+backend = ExecutionBackend(
+    selected, Path("controlled"), "auto", args.output / "selected", lambda *a, **k: None, 4, False
+)
+assert selected.last_providers[0] == ("DmlExecutionProvider", {"device_id": "4"})
+assert backend.run(None, {}) == [42]
+for mode in ["unavailable", "init_failure", "silent_fallback", "run_failure"]:
+    runtime = Runtime(mode)
+    try:
+        backend = ExecutionBackend(
+            runtime, Path("controlled"), "auto", args.output / mode, lambda *a, **k: None, 7, False
+        )
+        backend.run(None, {})
+    except RuntimeError:
+        assert len(runtime.sessions) <= 1
+    else:
+        raise AssertionError("CPU retry disabled but the request unexpectedly succeeded: " + mode)
+print("PASS explicit device index 4; unavailable/init/silent/run failures do not retry CPU")

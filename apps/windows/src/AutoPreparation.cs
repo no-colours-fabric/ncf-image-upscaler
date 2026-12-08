@@ -34,7 +34,7 @@ public sealed partial class MainWindow {
 #endif
    preparationWindow.ShowDialog();return preparationWindow.Ready&&!token.IsCancellationRequested&&stillCurrent();
   }catch(OperationCanceledException){return false;}
-   catch(Exception error){if(!windowClosed&&!closeWhenDone)ShowError("Model preparation could not finish. Open Models to retry.\n\n"+error.Message);return false;}
+   catch(Exception error){if(!windowClosed&&!closeWhenDone)ShowError("Model preparation could not finish. Open Settings > Manage models to retry.\n\n"+error.Message);return false;}
    finally{preparationWindow=null;preparationCheck.Dispose();preparationCheck=null;preparingModels=false;if(!windowClosed)Refresh();}
  }
  static string PreparationSourceStamp(string path){try{if(!File.Exists(path))return null;var file=new FileInfo(path);return FileIdentity.Read(path)+"/"+file.Length+"/"+file.LastWriteTimeUtc.Ticks+"/"+file.CreationTimeUtc.Ticks;}catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}}

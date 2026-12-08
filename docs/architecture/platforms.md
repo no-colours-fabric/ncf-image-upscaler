@@ -84,13 +84,13 @@ real native input from scripted WPF components and actual worker execution from
 synthetic injected results. Small functional timings do not establish typical
 FullHD speed or hardware minimums. Full native parity is not claimed.
 
-Windows 0.2.0 uses `windows-v0.2.0` and a non-latest GitHub
+Windows 0.3.0 uses `windows-v0.3.0` and a non-latest GitHub
 release, independently of macOS. Review source/privacy/licenses, the pinned
 downloads, installer contents and install/preparation/processing/removal results
 before merge/publication. Keep binaries, environments, caches and weights out of
 Git, and personal paths/identifiers/private photos out of public reports.
 
-Windows 0.2.0 adds capability-gated GPU On/Off, profiled provider diagnostics,
+Windows 0.3.0 adds capability-gated GPU On/Off, profiled provider diagnostics,
 three saved appearances and compact taskbar-aware window chrome. No model or
 macOS runtime change is implied. GPU performance is workload-specific; the first
 compiled forward can be slower than CPU.

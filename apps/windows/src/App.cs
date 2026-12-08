@@ -33,7 +33,7 @@ public sealed partial class MainWindow : Window {
     static bool quitting;
     static readonly Dictionary<string,MainWindow> windows=new Dictionary<string,MainWindow>(StringComparer.OrdinalIgnoreCase);
     static bool NativeControlFocus(){DependencyObject focus=Keyboard.FocusedElement as DependencyObject;while(focus!=null){if(focus is System.Windows.Controls.Primitives.TextBoxBase||focus is System.Windows.Controls.Primitives.ButtonBase||focus is System.Windows.Controls.Primitives.Selector||focus is Slider)return true;focus=focus is Visual?VisualTreeHelper.GetParent(focus):LogicalTreeHelper.GetParent(focus);}return false;}
-    protected override void OnSourceInitialized(EventArgs args){base.OnSourceInitialized(args);var host=System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle);host.AddHook(delegate(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){if(message==0x24&&MaximizedBounds.Handle(hwnd,lparam)){handled=true;return IntPtr.Zero;}if(message==0x100&&IsActive&&!NativeControlFocus()&&(Keyboard.Modifiers& (ModifierKeys.Control|ModifierKeys.Alt|ModifierKeys.Windows))==0){int scan=(int)((lparam.ToInt64()>>16)&255);Key key=scan==0x2c?Key.Z:scan==0x2d?Key.X:scan==0x39?Key.Space:scan==1?Key.Escape:Key.None;if(key!=Key.None){var e=new KeyEventArgs(Keyboard.PrimaryDevice,host,Environment.TickCount,key){RoutedEvent=Keyboard.PreviewKeyDownEvent};HandleNavigation(e);handled=e.Handled;}}return IntPtr.Zero;});}
+    protected override void OnSourceInitialized(EventArgs args){base.OnSourceInitialized(args);var host=System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle);WindowSizePreferences.Restore(this,host,initialWindowSize);host.AddHook(delegate(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){if(message==0x24&&MaximizedBounds.Handle(hwnd,lparam)){handled=true;return IntPtr.Zero;}if(message==0x100&&IsActive&&!NativeControlFocus()&&(Keyboard.Modifiers& (ModifierKeys.Control|ModifierKeys.Alt|ModifierKeys.Windows))==0){int scan=(int)((lparam.ToInt64()>>16)&255);Key key=scan==0x2c?Key.Z:scan==0x2d?Key.X:scan==0x39?Key.Space:scan==1?Key.Escape:Key.None;if(key!=Key.None){var e=new KeyEventArgs(Keyboard.PrimaryDevice,host,Environment.TickCount,key){RoutedEvent=Keyboard.PreviewKeyDownEvent};HandleNavigation(e);handled=e.Handled;}}return IntPtr.Zero;});}
     readonly Button open=new Button(),enhance=new Button(),cancel=new Button(),save=new Button(),saveAs=new Button();
     readonly ComboBox model=new ComboBox(),scale=new ComboBox(),view=new ComboBox();
     readonly TextBlock status=new TextBlock(),filename=new TextBlock(),zoomLabel=new TextBlock(),elapsed=new TextBlock();
@@ -60,18 +60,19 @@ public sealed partial class MainWindow : Window {
     public async Task CompleteTestWork() {busy=false;if(closeWhenDone)await FinishClose();}
     public void ForceTestClose() {allowClose=true;Close();}
 #endif
+    Size closingWindowSize=Size.Empty,initialWindowSize;
     int resultScale=4;
     Process worker;
     public MainWindow(string initial) {
-        Title="NCF Image Upscaler";Width=1296;Height=839;MinWidth=1056;MinHeight=579;WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        var rememberedSize=WindowSizePreferences.Read();initialWindowSize=rememberedSize;Title=AppPaths.ProductName;Width=rememberedSize.Width;Height=rememberedSize.Height;MinWidth=1056;MinHeight=579;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Brushes.WhiteSmoke;FontFamily=new FontFamily("Segoe UI");FontSize=13;
         TemporarySession.RemoveAbandoned(TemporarySession.DefaultRoot);ownedSession=new TemporarySession(TemporarySession.DefaultRoot);session=ownedSession.DirectoryPath;sidebar.MetadataLoader=(paths,stop)=>MetadataReader.Read(bundle,session,paths,stop);
         var root=new DockPanel{Background=Brushes.WhiteSmoke};Content=root;
         var toolbar=new Grid{Margin=new Thickness(12,4,12,4)};DockPanel.SetDock(toolbar,Dock.Top);root.Children.Add(toolbar);
         for(int i=0;i<10;i++)toolbar.ColumnDefinitions.Add(new ColumnDefinition{Width=i==5?new GridLength(1,GridUnitType.Star):GridLength.Auto});
         Configure(open,"Open",async delegate{await OpenDialog();});SvgIcons.Button(open,"folder-open","Open",14);toolbar.Children.Add(open);
-        var modelsButton=new Button();Configure(modelsButton,"Models…",async delegate{await OpenModels();});appearanceLeadingControls.Orientation=Orientation.Horizontal;appearanceLeadingControls.Margin=new Thickness(0,0,12,0);Grid.SetColumn(appearanceLeadingControls,1);toolbar.Children.Add(appearanceLeadingControls);appearanceLeadingControls.Children.Add(modelsButton);
-        var modes=new StackPanel{Orientation=Orientation.Horizontal};Grid.SetColumn(modes,2);toolbar.Children.Add(modes);InitializeGpuToggle();modes.Children.Add(gpuToggle);
+        var modelsButton=settingsButton;Configure(settingsButton,"Settings\u2026",delegate{ShowProcessingSettings();});appearanceLeadingControls.Orientation=Orientation.Horizontal;appearanceLeadingControls.Margin=new Thickness(0,0,12,0);Grid.SetColumn(appearanceLeadingControls,1);toolbar.Children.Add(appearanceLeadingControls);appearanceLeadingControls.Children.Add(modelsButton);
+        var modes=new StackPanel{Orientation=Orientation.Horizontal};Grid.SetColumn(modes,2);toolbar.Children.Add(modes);InitializeProcessingPreferences();InitializeGpuToggle();modes.Children.Add(gpuToggle);
         model.ItemsSource=new[]{"Photo","Illustration","Fast"};model.SelectedIndex=0;model.Width=112;model.Height=24;model.Margin=new Thickness(0,0,8,0);model.VerticalContentAlignment=VerticalAlignment.Center;modes.Children.Add(model);
         scale.ItemsSource=new[]{"×1","×2","×4"};scale.SelectedIndex=2;
         var segments=new UniformGrid{Rows=1,Columns=3,Width=90,Height=24,Margin=new Thickness(0,0,8,0)};Grid.SetColumn(segments,3);toolbar.Children.Add(segments);
@@ -102,7 +103,7 @@ public sealed partial class MainWindow : Window {
             else if(Keyboard.Modifiers==ModifierKeys.Control&&(e.Key==Key.OemMinus||e.Key==Key.Subtract)){canvas.ZoomBy(.8);e.Handled=true;}
             else if(!NativeControlFocus())HandleNavigation(e);
         };
-        Closing+=OnClosing;Closed+=delegate{windowClosed=true;StopGpuProbe();CancelModelPreparation();loadGeneration++;sidebar.Dispose();if(browser!=null){windows.Remove(browser.Folder);browser.Dispose();}ownedSession.Dispose();};
+        Closing+=OnClosing;Closed+=delegate{if(!closingWindowSize.IsEmpty)WindowSizePreferences.TrySave(closingWindowSize);windowClosed=true;StopGpuProbe();CancelModelPreparation();loadGeneration++;sidebar.Dispose();if(browser!=null){windows.Remove(browser.Folder);browser.Dispose();}ownedSession.Dispose();};
         InitializeAppearance(root,toolbar,footer);InstallFileActions();Loaded+=async delegate{Refresh();BeginGpuDetection();if(windowClosed)return;if(!String.IsNullOrEmpty(initial))await OpenPath(initial);if(PrepareModelsWhenLoaded)await PrepareAtStartup();};Refresh();
     }
     void StoreDocument(){if(document==null)return;document.Preset=Convert.ToString(model.SelectedItem);document.Scale=new[]{1,2,4}[scale.SelectedIndex];if(canvas.Original!=null)document.Position=canvas.Position;}
@@ -120,7 +121,7 @@ public sealed partial class MainWindow : Window {
     async void QuitAll(){if(quitting)return;quitting=true;var all=Application.Current.Windows.OfType<MainWindow>().ToArray();try{foreach(var window in all){window.closeWhenDone=true;if(window.busy)window.CancelWorker();if(window.preparingModels)window.CancelModelPreparation();}while(all.Any(w=>w.busy||w.loading||w.fileWork||w.preparingModels))await Task.Delay(50);foreach(var window in all){await window.FinishClose();if(!window.commitCloseScheduled){foreach(var w in all)w.closeWhenDone=false;break;}await Task.Delay(1);}}finally{quitting=false;}}
     static TextBlock Label(string text) {return new TextBlock {Text=text,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,1,0),Foreground=new SolidColorBrush(Color.FromRgb(77,89,106))};}
     static void Configure(Button b,string text,RoutedEventHandler action) {b.Content=text;b.Padding=new Thickness(8,2,8,2);b.Margin=new Thickness(0,0,6,0);b.MinHeight=24;b.Click+=action;}
-    void Refresh(){open.IsEnabled=!loading&&!preparingModels;gpuToggle.IsEnabled=!busy&&!preparingModels&&!loading&&!gpuChecking;enhance.IsEnabled=!gpuChecking&&sourcePath!=null&&canvas.Original!=null&&File.Exists(sourcePath)&&!busy&&!loading&&!canvas.IsLoading&&!closingFlow&&!closeWhenDone&&!preparingModels;model.IsEnabled=scale.IsEnabled=!loading&&!preparingModels;foreach(var b in scales)if(b!=null)b.IsEnabled=!loading&&!preparingModels;cancel.IsEnabled=busy&&!cancelRequested;cancel.Visibility=busy?Visibility.Visible:Visibility.Collapsed;save.IsEnabled=saveAs.IsEnabled=resultPath!=null&&!loading&&!canvas.IsLoading&&!closingFlow&&!(busy&&document==jobDocument);Title="NCF Image Upscaler"+(sourcePath==null?"":" — "+Path.GetFileName(sourcePath))+(dirty?" • Unsaved":"");UpdateStatus();}
+    void Refresh(){settingsButton.IsEnabled=!busy&&!preparingModels&&!loading&&!closingFlow;open.IsEnabled=!loading&&!preparingModels;gpuToggle.IsEnabled=!busy&&!preparingModels&&!loading&&!gpuChecking;enhance.IsEnabled=!gpuChecking&&sourcePath!=null&&canvas.Original!=null&&File.Exists(sourcePath)&&!busy&&!loading&&!canvas.IsLoading&&!closingFlow&&!closeWhenDone&&!preparingModels;model.IsEnabled=scale.IsEnabled=!loading&&!preparingModels;foreach(var b in scales)if(b!=null)b.IsEnabled=!loading&&!preparingModels;cancel.IsEnabled=busy&&!cancelRequested;cancel.Visibility=busy?Visibility.Visible:Visibility.Collapsed;save.IsEnabled=saveAs.IsEnabled=resultPath!=null&&!loading&&!canvas.IsLoading&&!closingFlow&&!(busy&&document==jobDocument);Title=AppPaths.ProductName+(sourcePath==null?"":" — "+Path.GetFileName(sourcePath))+(dirty?" • Unsaved":"");UpdateStatus();}
     public static BitmapSource LoadBitmap(string path) {
         BitmapSource image;using(var input=new FileStream(Path.GetFullPath(path),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))image=BitmapFrame.Create(input,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
         var frame=image as BitmapFrame;int orientation=1;
@@ -172,22 +173,26 @@ public sealed partial class MainWindow : Window {
         if(dirty && Choice("Enhance again?","The current result will remain available if the new enhancement fails.",new string[]{"Enhance Again","Cancel"})!=0)return;
         StoreDocument();jobDocument=document;string input=sourcePath;
         string requested=Path.Combine(session,"result-"+Guid.NewGuid().ToString("N")+".png");
-        string requestedBackend=GpuBackend;string preset=Convert.ToString(model.SelectedItem).ToLowerInvariant();int requestedScale=new int[]{1,2,4}[scale.SelectedIndex];
+        string requestedBackend=GpuBackend;int requestedDevice=selectedDeviceId;bool requestedRetry=allowCpuRetry;string preset=Convert.ToString(model.SelectedItem).ToLowerInvariant();int requestedScale=new int[]{1,2,4}[scale.SelectedIndex];
         if(jobDocument!=null){jobDocument.Processing=true;jobDocument.WorkState="Preparing";}
         jobGeneration++;lastJobNote="";processing.Reset();busy=true;cancelRequested=false;watch.Restart();cancelSince.Reset();timer.Start();progress.IsIndeterminate=true;progress.Visibility=Visibility.Visible;status.Text="Preparing local GPU / CPU processing…";Refresh();
         Outcome outcome=null;
         try {
-            outcome=await Task.Factory.StartNew(()=>RunWorker(new string[]{"--input",input,"--output",requested,"--model",preset,"--scale",requestedScale.ToString(),"--backend",requestedBackend}));
+            try{if(diagnosticsEnabled)activeReport=new DiagnosticAttempt(ReportRoot,input,requested,preset,requestedScale,requestedBackend,requestedDevice,requestedRetry,bundle);}catch(Exception reportError){status.Text="Diagnostic storage unavailable: "+reportError.Message;}
+            var workerArgs=new List<string>{"--input",input,"--output",requested,"--model",preset,"--scale",requestedScale.ToString(),"--backend",requestedBackend,"--device-id",requestedDevice.ToString(),"--model-root",ModelStore.Root};if(diagnosticsEnabled)workerArgs.Add("--diagnostics");if(!requestedRetry)workerArgs.Add("--no-cpu-retry");
+            outcome=await Task.Factory.StartNew(()=>RunWorker(workerArgs.ToArray()));
             if(outcome.Completed!=null && File.Exists(requested)) {
                 var bitmap=await Task.Factory.StartNew(()=>LoadBitmap(requested));
                 if(jobDocument!=null){string old=jobDocument.Result;jobDocument.Result=requested;jobDocument.Saved=null;jobDocument.ResultScale=requestedScale;if(old!=null&&old!=requested)try{File.Delete(old);}catch{}}
                 if(document==jobDocument){resultPath=requested;savedPath=null;resultScale=requestedScale;dirty=true;canvas.SetResult(bitmap);displayedResult=requested;}
                 double seconds=Convert.ToDouble(outcome.Completed["seconds"]);lastJobNote="Completed · "+Convert.ToString(outcome.Completed["backend"])+(outcome.Completed.ContainsKey("fallback_reason")&&!String.IsNullOrEmpty(Convert.ToString(outcome.Completed["fallback_reason"]))?" · CPU fallback":"")+" · "+seconds.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" s";
+                lastExecution=DescribeExecution(outcome.Completed);
+                if(outcome.Completed.ContainsKey("dark_tiles")&&Convert.ToInt32(outcome.Completed["dark_tiles"])>0)lastJobNote+=" · Dark tile warning — see Diagnostics";
                 status.Text="Enhanced to "+bitmap.PixelWidth+" × "+bitmap.PixelHeight+" in "+seconds.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" s · Not saved";
             } else if(cancelRequested || outcome.Cancelled){lastJobNote="Cancelled · Previous result retained";status.Text=lastJobNote;}
             else {lastJobNote="Processing failed · Previous result retained";status.Text=lastJobNote;ShowError(outcome.Error??"The worker ended without a complete image result.");}
-        }catch(Exception e){lastJobNote="Processing failed · Previous result retained";status.Text=lastJobNote;ShowError(e.Message);}
-        finally {if(jobDocument!=null){jobDocument.Processing=false;jobDocument.WorkState="";}worker=null;busy=false;timer.Stop();watch.Stop();progress.Visibility=Visibility.Collapsed;elapsed.Text="Elapsed "+watch.Elapsed.ToString(@"mm\:ss");Refresh();}
+        }catch(Exception e){if(activeReport!=null)activeReport.Failure(e);lastJobNote="Processing failed · Previous result retained";status.Text=lastJobNote;ShowError(e.Message);}
+        finally {if(activeReport!=null){activeReport.Record(new Dictionary<string,object>{{"event","parent_finished"},{"cancelled",cancelRequested},{"status",outcome!=null&&outcome.Completed!=null?"completed":cancelRequested||outcome!=null&&outcome.Cancelled?"cancelled":"error"}});activeReport.Dispose();activeReport=null;}if(jobDocument!=null){jobDocument.Processing=false;jobDocument.WorkState="";}worker=null;busy=false;timer.Stop();watch.Stop();progress.Visibility=Visibility.Collapsed;elapsed.Text="Elapsed "+watch.Elapsed.ToString(@"mm\:ss");Refresh();}
         if(closeWhenDone)await FinishClose();
     }
     sealed class Outcome {public Dictionary<string,object> Completed;public bool Cancelled;public string Error;}
@@ -206,13 +211,14 @@ public sealed partial class MainWindow : Window {
             while((line=process.StandardOutput.ReadLine())!=null) {
                 Dictionary<string,object> data;
                 try {data=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(line);}catch{continue;}
+                if(activeReport!=null)activeReport.Record(data);
                 string kind=data.ContainsKey("event")?Convert.ToString(data["event"]):"";
                 if(kind=="completed")outcome.Completed=data;
                 if(kind=="cancelled")outcome.Cancelled=true;
                 if(kind=="error")outcome.Error=Convert.ToString(data["message"]);
-                Dispatcher.BeginInvoke(new Action(()=>{if(generation==jobGeneration&&!allowClose)ProgressEvent(data);}));
+                if(kind!="diagnostic")Dispatcher.BeginInvoke(new Action(()=>{if(generation==jobGeneration&&!allowClose)ProgressEvent(data);}));
             }
-            process.WaitForExit();string diagnostics=errors.Result;
+            process.WaitForExit();if(activeReport!=null)activeReport.Record(new Dictionary<string,object>{{"event","launcher_exit"},{"exit_code",process.ExitCode},{"cancelled",cancelRequested}});string diagnostics=errors.Result;
             if(process.ExitCode!=0 && outcome.Error==null && !outcome.Cancelled && !cancelRequested)outcome.Error="The image worker stopped unexpectedly.\n"+diagnostics.Substring(Math.Max(0,diagnostics.Length-700));
         }
         return outcome;
@@ -224,7 +230,7 @@ public sealed partial class MainWindow : Window {
         if(jobDocument!=null){jobDocument.WorkState=processing.Stage=="Enhancing"&&!processing.FullFrame?processing.Percent+"%":processing.Stage;jobDocument.WorkProgress=processing.Total>0?(double)processing.Completed/processing.Total:0;}
         System.Windows.Automation.AutomationProperties.SetName(progress,processing.Stage+" "+processing.Detail);
         UpdateStatus();sidebar.Surface.InvalidateVisual();
-    }    void CancelWorker() {if(!busy||cancelRequested)return;cancelRequested=true;cancelSince.Restart();progress.IsIndeterminate=true;if(jobDocument!=null)jobDocument.WorkState="Cancelling";UpdateStatus();cancel.IsEnabled=false;try {if(worker!=null && !worker.HasExited){worker.StandardInput.WriteLine("cancel");worker.StandardInput.Flush();}}catch{};}
+    }    void CancelWorker() {if(!busy||cancelRequested)return;cancelRequested=true;if(activeReport!=null)activeReport.Record(new Dictionary<string,object>{{"event","cancel_requested"}});cancelSince.Restart();progress.IsIndeterminate=true;if(jobDocument!=null)jobDocument.WorkState="Cancelling";UpdateStatus();cancel.IsEnabled=false;try {if(worker!=null && !worker.HasExited){worker.StandardInput.WriteLine("cancel");worker.StandardInput.Flush();}}catch{};}
     static string Quote(string value) {var b=new StringBuilder("\"");int slashes=0;foreach(char c in value){if(c=='\\'){slashes++;continue;}if(c=='\"'){b.Append('\\',slashes*2+1);b.Append(c);}else{b.Append('\\',slashes);b.Append(c);}slashes=0;}b.Append('\\',slashes*2);b.Append('"');return b.ToString();}
     async Task<bool> SaveResult(bool asNew) {
 #if CLOSE_REGRESSION
@@ -276,6 +282,7 @@ public sealed partial class MainWindow : Window {
     }
     void Later(Action action) {Dispatcher.BeginInvoke(action);}
     void OnClosing(object sender,CancelEventArgs e) {
+        closingWindowSize=WindowSizePreferences.Capture(this);
         if(allowClose)return;
         e.Cancel=true;
         if(closingFlow||closeScheduled||commitCloseScheduled||closeWhenDone||quitting)return;

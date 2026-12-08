@@ -86,6 +86,17 @@ def main():
             time.sleep(0.08)
         drain()
         code = proc.poll()
+        if "--diagnostics" in arguments:
+            try:
+                emit(
+                    "diagnostic",
+                    kind="guard_exit",
+                    worker_exit_code=code,
+                    reason=reason,
+                    **proc.memory(),
+                )
+            except Exception:
+                emit("diagnostic", kind="guard_counters_unavailable", worker_exit_code=code)
         if completed:
             return 0
         if reason == "cancelled":

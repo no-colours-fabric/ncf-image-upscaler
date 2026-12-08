@@ -1,11 +1,11 @@
-NCF Image Upscaler for Windows 0.2.0
+NCF Image Upscaler for Windows 0.3.0
 
 Local GPU/CPU image enhancement. No accounts, subscriptions, telemetry or cloud processing.
 
 This installer includes the application and Python runtime, but NO model weights.
 After launch, missing or damaged models are prepared automatically from Hugging
 Face (about 150 MiB for all presets). Setup shows progress and Cancel. Verified
-files are reused without network. Models remains available for repair/retry.
+files are reused without network. Settings > Manage models remains available for repair/retry.
 Image inference starts only after preparation and stays local; cancel/error does
 not start it. No manual model downloads or Python commands are needed.
 
@@ -28,3 +28,8 @@ control is hidden without compatible GPU execution. First compilation can be
 slow; acceleration is not guaranteed for every workload. Soft/Fluent/Studio
 appearance is saved for new windows. The DirectML native library has separate
 Microsoft software license terms included with the installed application.
+
+Settings includes persistent CPU/GPU choices and optional diagnostic reports, OFF
+by default. Reports remain local until manually exported and shared. Known
+NVIDIA MX110 issues (black or partly black Photo results) are not fixed in this
+release. Use Processor (CPU) if affected. See the included release notes.

@@ -46,7 +46,7 @@ described below. See [limitations](#limitations).
 
 ## Windows
 
-**[NCF Image Upscaler for Windows 0.2.0 — GPU/CPU installer](https://github.com/no-colours-fabric/ncf-image-upscaler/releases/download/windows-v0.2.0/NCFImageUpscaler-0.2.0-windows-x64-setup.exe)** · [Windows checksums](https://github.com/no-colours-fabric/ncf-image-upscaler/releases/download/windows-v0.2.0/SHA256SUMS.txt)
+**[NCF Image Upscaler for Windows 0.3.0 — GPU/CPU installer](https://github.com/no-colours-fabric/ncf-image-upscaler/releases/download/windows-v0.3.0/NCFImageUpscaler-0.3.0-windows-x64-setup.exe)** · [Windows checksums](https://github.com/no-colours-fabric/ncf-image-upscaler/releases/download/windows-v0.3.0/SHA256SUMS.txt)
 
 This independently versioned Windows application is **unsigned**.
 Windows source and build instructions are in [apps/windows](apps/windows/README.md)

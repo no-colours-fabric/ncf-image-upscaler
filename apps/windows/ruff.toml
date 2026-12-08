@@ -2,4 +2,4 @@ extend = "../../pyproject.toml"
 target-version = "py311"
 
 [lint.isort]
-known-first-party = ["ncf_image_upscaler", "onnx_engine", "runtime_policy", "win_api", "job_guard"]
+known-first-party = ["ncf_image_upscaler", "onnx_engine", "runtime_policy", "win_api", "job_guard", "gpu_devices", "diagnostic_metrics", "execution_backend", "gpu_capability"]

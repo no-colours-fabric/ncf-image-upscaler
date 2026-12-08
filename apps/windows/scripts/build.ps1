@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Cache,
     [Parameter(Mandatory=$true)][string]$BuildRoot,
     [Parameter(Mandatory=$true)][string]$ISCC,
-    [string]$Python='python'
+    [string]$Python='python',
+    [switch]$BundleOnly
 )
 # Offline build: no downloads, no installed model cache or research bundle input.
 $ErrorActionPreference='Stop'
@@ -24,7 +25,7 @@ if($LASTEXITCODE -ne 0){throw 'Payload staging failed'}
 & $Python (Join-Path $PSScriptRoot 'native-imports.py') --bundle $stage --output (Join-Path $BuildRoot 'native-dependencies.json')
 if($LASTEXITCODE -ne 0){throw 'Pinned native import/prerequisite manifest check failed'}
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
-$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll') | ForEach-Object {Join-Path $framework $_}
+$references=@('System.dll','System.Core.dll','System.Xaml.dll','System.Web.Extensions.dll','Microsoft.VisualBasic.dll','System.Xml.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll') | ForEach-Object {Join-Path $framework $_}
 $references+=@('WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll') | ForEach-Object {Join-Path $framework ('WPF/'+$_)}
 $compiler=Join-Path $framework 'csc.exe'
 $resourceExe=Join-Path $BuildRoot 'ResourceCompiler.exe'
@@ -57,9 +58,10 @@ if($LASTEXITCODE -ne 0){throw 'Native prerequisite helper compilation failed'}
 if($LASTEXITCODE -ne 0){throw 'Build provenance generation failed'}
 & $Python (Join-Path $PSScriptRoot 'audit-payload.py') $stage
 if($LASTEXITCODE -ne 0){throw 'Payload audit failed'}
+if($BundleOnly){Write-Output $stage;return}
 & $ISCC /Qp ('/DPayload='+$stage) ('/DArtifactRoot='+$artifact) (Join-Path $app 'packaging/setup.iss')
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed'}
-$setup=Join-Path $artifact 'NCFImageUpscaler-0.2.0-windows-x64-setup.exe'
+$setup=Join-Path $artifact 'NCFImageUpscaler-0.3.0-windows-x64-setup.exe'
 ((Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()+'  '+(Split-Path -Leaf $setup)) | Set-Content -Encoding ascii -LiteralPath (Join-Path $artifact 'SHA256SUMS.txt')
 Write-Output $setup
 } finally {

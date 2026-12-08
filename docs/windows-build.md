@@ -6,7 +6,7 @@ and output directories must remain outside Git. No model export stack is needed.
 
 ```powershell
 $cache = Join-Path $env:LOCALAPPDATA 'NCF Image Upscaler\build-cache'
-$build = Join-Path $env:LOCALAPPDATA 'NCF Image Upscaler\builds\windows-0.2.0'
+$build = Join-Path $env:LOCALAPPDATA 'NCF Image Upscaler\builds\windows-0.3.0'
 # Explicit HTTPS preparation; system certificate validation stays enabled.
 .\apps\windows\scripts\prepare-dependencies.ps1 -Cache $cache
 # Install the pinned compiler locally (not in Program Files).
@@ -38,7 +38,7 @@ not a claimed native closure.
 It is not Authenticode-signed. Its application models are separately prepared
 from `apps/windows/models.json` by visible cancellable setup. Missing/corrupt
 files are prepared automatically on first use or before requested enhancement;
-Models also offers manual repair/retry. Valid caches never require network.
+Settings > Manage models also offers manual repair/retry. Valid caches never require network.
 
 The icon converter reads the existing `native/Tools/MakeIcon.swift` geometry;
 the Mac source is not rewritten. This is shared-source reuse, not evidence of
@@ -55,7 +55,12 @@ Explicit network downloader checks use small Fast downloads and test-only caches
 .\apps\windows\scripts\prepare-test-models.ps1 -TestRoot (Join-Path $build 'model-check')
 # Existing prepared cache; the following processing checks NEVER download:
 $app = Join-Path $build 'app'
+.\apps\windows\scripts\check-settings.ps1 -PolicyOnly `
+  -TestRoot (Join-Path $build 'settings-policy') -Bundle $app
+.\apps\windows\scripts\check-diagnostics.ps1 -TestRoot (Join-Path $build 'diagnostic-policy')
 $models = Join-Path $build 'model-check\cache'
+.\apps\windows\scripts\check-settings.ps1 `
+  -TestRoot (Join-Path $build 'settings-worker') -Bundle $app -ModelRoot $models
 & (Join-Path $app 'runtime\python.exe') .\apps\windows\tests\check-worker.py `
   --bundle $app --model-root $models --output (Join-Path $build 'matrix')
 & (Join-Path $app 'runtime\python.exe') .\apps\windows\tests\check-tiling.py `
@@ -99,9 +104,9 @@ before publishing. Retain relative public reports; keep local paths private.
 
 Windows versions are independent: `apps/windows/VERSION`, assembly information,
 installer metadata and release notes must agree. Current tag:
-`windows-v0.2.0`. It must not trigger the macOS `v*` workflow.
+`windows-v0.3.0`. It must not trigger the macOS `v*` workflow.
 Use the reviewed merged commit as tag target. Publish only
-`NCFImageUpscaler-0.2.0-windows-x64-setup.exe` and `SHA256SUMS.txt` in
+`NCFImageUpscaler-0.3.0-windows-x64-setup.exe` and `SHA256SUMS.txt` in
 a GitHub release, without marking it latest. Verify downloaded asset hashes
 and the release flags before completion. Keep stable macOS downloads prominent.
 
@@ -115,7 +120,27 @@ causes a safe failure instead of replacement. Final publication remains a separa
 reviewed operation. Local builds use scratch space inside the chosen build root;
 developer artifacts can stay entirely on D:.
 
-## Windows 0.2.0 checks
+After the tagged build and draft readback have been reviewed, run
+**Publish verified Windows release** (`windows-publish.yml`) manually from
+**main** in GitHub Actions. Supply `tag` (`windows-v0.3.0`),
+`expected_source_sha` (the reviewed actual merge commit) and
+`expected_setup_sha256` (the tagged draft installer checksum, not a local
+candidate checksum). No personal token is required: only this trusted manual
+job receives a built-in token with contents write and Actions read permissions.
+
+The publisher checks VERSION/tag/source, a successful exact-tag Windows run and
+both installer/draft jobs, ordinary release flags, exactly two uploaded assets,
+downloaded sizes, setup SHA256 and exact SHA256SUMS bytes/hash. It rechecks identity
+before clearing draft with `make_latest=false`, then reads back the release and
+unchanged latest macOS release. It never uploads/replaces files, creates tags or
+merges code. Repeating an identical published release verifies it without PATCH.
+`publish-release.ps1 -ValidateOnly` performs all read/download checks but does not
+publish. `check-publish-policy.ps1 -TestRoot <fresh-root>` replaces every HTTP call,
+download and PATCH with small offline fixtures; its PASS is not real GitHub
+publication evidence. If no authorized dispatch tool/browser is available, the
+owner performs this one concrete final workflow run with the reviewed inputs.
+
+## Windows 0.3.0 checks
 
 The lock uses `onnxruntime-directml==1.17.3`, including its CPU provider; do not
 install the CPU and DirectML wheels together. `native-components.json` pins the
@@ -129,3 +154,10 @@ Image matrix/privacy checks explicitly select CPU for predictable reproduction.
 Actual GPU evidence must separately show model execution provider events, not
 just `get_available_providers()`. The capability probe is a weight-free Add graph;
 it does not imply support or performance for every image model or GPU.
+
+The model-free Settings check exercises the visible toolbar Click, preference
+persistence, adapter matching, compact layout and OFF/ON policy using controlled
+inventory. With a prepared ModelRoot, it also performs small real CPU RGBA
+enhancements and capability processes. Neither mode is native desktop input.
+Known NVIDIA silent-zero and mixed-retry image defects remain open in issues
+#4 and #5; this release changes Settings and diagnostic policy, not those fixes.
